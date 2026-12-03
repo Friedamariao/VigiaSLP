@@ -23,7 +23,7 @@ Si la API de E01 está en otra dirección, cambia `API_BASE` en `js/config.js`.
 
 | Archivo | Para qué sirve |
 |---|---|
-| `index.html`, `estilo.css` | La página |
+| `tablero.html`, `estilo.css` | La página |
 | `js/calculos.js` | Los indicadores (funciones puras) y las reglas de privacidad |
 | `js/fuentes.js` | Lectura de la API de E01 |
 | `js/tablero.js` | Filtros, gráficas, tabla y exportación a CSV |
