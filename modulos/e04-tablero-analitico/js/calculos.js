@@ -1,13 +1,12 @@
-/* Cálculo de los indicadores de E04. Funciones puras: no tocan la página ni la red.
-   Se usa en el navegador (variable global Calculos) y en las pruebas con Node. */
+/* Cálculo de los indicadores de E04. */
 (function (raiz) {
   "use strict";
 
-  const MIN_CELDA = 3;            // no se muestra una celda con menos de 3 reportes
-  const TIPO_EXCLUIDO = "VFS";    // violencia familiar o sexual: nunca se calcula
+  const MIN_CELDA = 3; // no se muestra una celda con menos de 3 reportes
+  const TIPO_EXCLUIDO = "VFS"; // violencia familiar o sexual: nunca se calcula
   const LEYENDA = "Datos de reportes ciudadanos; no constituyen una cifra oficial.";
 
-  // Un reporte es {folio, tipo, fecha_hecho: "AAAA-MM-DD HH:MM:SS", estado, lat, lon}.
+  // Un reporte es {folio, tipo, fecha_hecho: "AAAA-MM-DD HH:MM:SS", estado, latitud, longitud}.
   // La fecha se lee como texto para evitar problemas de zona horaria.
   const fechaDe = (r) => String(r.fecha_hecho).slice(0, 10);
   const mesDe = (r) => String(r.fecha_hecho).slice(0, 7);

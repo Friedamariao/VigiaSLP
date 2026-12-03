@@ -1,5 +1,4 @@
-/* Fuentes de reportes: la API de E01 o el archivo de demostración.
-   Las dos devuelven reportes con la misma forma. */
+/* Fuentes de reportes: la API de E01 */
 (function () {
   "use strict";
 

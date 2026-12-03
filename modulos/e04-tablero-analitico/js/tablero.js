@@ -1,4 +1,4 @@
-/* Tablero de incidencia de E04. Pide los reportes a la fuente, calcula con Calculos y dibuja. */
+/* Tablero de incidencia de E04. Pide los reportes a la api del E01, calcula con Calculos y dibuja. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
