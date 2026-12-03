@@ -10,7 +10,7 @@ function listar_tipos(): never {
 }
 
 function alta_tipo(): never {
-    exigir_admin();
+   exigir_rol('administrador');
     $d = cuerpo_json();
     $clave  = $d['clave'] ?? null;
     $nombre = is_string($d['nombre'] ?? null) ? trim($d['nombre']) : '';
@@ -30,7 +30,7 @@ function alta_tipo(): never {
 }
 
 function baja_tipo(string $clave): never {
-    exigir_admin();
+    exigir_rol('administrador');
     $s = db()->prepare('UPDATE tipo_delito SET activo = 0 WHERE clave = ? AND activo = 1');
     $s->execute([$clave]);
     if ($s->rowCount() === 0) error_api(404, 'no_encontrado', 'Tipo inexistente o ya dado de baja');

@@ -3,7 +3,7 @@ info: {title: VigíaSLP API, version: 1.0.0}
 servers: [{url: ../api/v1}]
 components:
   securitySchemes:
-    ApiKey: {type: apiKey, in: header, name: X-API-Key}
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
 paths:
   /health:
     get:
@@ -15,6 +15,19 @@ paths:
       summary: 'Versión'
       responses:
         '200': {description: 'Correcto'}
+  /auth/login:
+    post:
+      summary: 'Iniciar sesión (devuelve un JWT con expiración)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [usuario, password], properties: {usuario: {type: string}, password: {type: string, format: password}}}
+      responses:
+        '200': {description: 'Token Bearer, rol y segundos de vigencia'}
+        '400': {description: 'Datos inválidos'}
+        '401': {description: 'Credenciales incorrectas'}
+        '429': {description: 'Demasiados intentos fallidos'}
   /catalogos/tipos-delito:
     get:
       summary: 'Consultar catálogo'
@@ -25,7 +38,7 @@ paths:
         '200': {description: 'Correcto'}
     post:
       summary: 'Alta de tipo'
-      security: [{ApiKey: []}]
+      security: [{bearerAuth: []}]
       requestBody:
         required: true
         content:
@@ -34,17 +47,19 @@ paths:
       responses:
         '201': {description: 'Creado'}
         '400': {description: 'Datos inválidos'}
-        '403': {description: 'No autorizado'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '403': {description: 'Rol sin permiso'}
         '409': {description: 'Duplicado'}
   /catalogos/tipos-delito/{clave}:
     delete:
       summary: 'Baja lógica'
-      security: [{ApiKey: []}]
+      security: [{bearerAuth: []}]
       parameters:
         - {name: clave, in: path, required: true, schema: {type: string}}
       responses:
         '200': {description: 'Correcto'}
-        '403': {description: 'No autorizado'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '403': {description: 'Rol sin permiso'}
         '404': {description: 'No encontrado'}
   /reportes:
     get:
@@ -73,6 +88,7 @@ paths:
         '201': {description: 'Creado'}
         '200': {description: 'Correcto'}
         '400': {description: 'Datos inválidos'}
+        '429': {description: 'Demasiadas peticiones (límite por IP)'}
   /reportes/radio:
     get:
       summary: 'Consultar por radio'

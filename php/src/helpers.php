@@ -33,7 +33,7 @@ function iniciar(): void {
     header('X-Content-Type-Options: nosniff');
     header('Access-Control-Allow-Origin: ' . config()['cors_origin']);
     header('Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, X-API-Key');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization');
     $inicio = microtime(true);
     register_shutdown_function(function () use ($inicio) {
         $linea = json_encode([
@@ -101,10 +101,3 @@ function es_local(): bool {
         && ($origen === '' || $origen === "http://$host");
 }
 
-function exigir_admin(): void {
-    if (es_local()) return;
-    $clave = config()['admin_key'];
-    if ($clave === '' || !hash_equals($clave, $_SERVER['HTTP_X_API_KEY'] ?? '')) {
-        error_api(403, 'prohibido', 'Operación no autorizada');
-    }
-}

@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/../../src/helpers.php';
+require __DIR__ . '/../../src/seguridad.php';
 require __DIR__ . '/../../src/catalogo.php';
 require __DIR__ . '/../../src/reportes.php';
 
@@ -33,12 +34,14 @@ try {
     }
     if ($ruta === '/reportes') {
         if ($metodo === 'GET')  listar_reportes(false);
-        if ($metodo === 'POST') crear_reporte();
+        if ($metodo === 'POST') { limitar_creacion_reportes(); crear_reporte(); }
     }
     if ($metodo === 'GET' && $ruta === '/reportes/radio') listar_reportes(true);
     if ($metodo === 'GET' && $ruta === '/geo/inversa')    geo_inversa();
+     if ($metodo === 'POST' && $ruta === '/auth/login')    iniciar_sesion();
 
     error_api(404, 'no_encontrado', 'Ruta o método no disponible');
+    if ($metodo === 'POST' && $ruta === '/auth/login') iniciar_sesion();
 } catch (Throwable $e) {
     error_log($e->getMessage());
     error_api(500, 'error_interno', 'Error interno del servidor');
