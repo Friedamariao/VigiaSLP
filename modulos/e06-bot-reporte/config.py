@@ -6,14 +6,15 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parent
+
 try:
     from dotenv import load_dotenv
 
+    load_dotenv(BASE_DIR / ".env")
     load_dotenv()
 except ImportError:
     pass
-
-BASE_DIR = Path(__file__).resolve().parent
 
 
 def _normalizar_url_e01(raw_url: str) -> str:
@@ -26,16 +27,21 @@ def _normalizar_url_e01(raw_url: str) -> str:
     return url
 
 
+def _resolver_db_path(raw_path: str) -> str:
+    """Resuelve rutas relativas de SQLite dentro de BASE_DIR para evitar archivos en la raíz."""
+    p = Path(raw_path)
+    return str(p if p.is_absolute() else (BASE_DIR / p))
+
+
 # Constantes a nivel de módulo usadas por database/, services/, handlers/ y main.py
 TELEGRAM_BOT_TOKEN: str = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 HASH_SALT: str = os.environ.get(
     "HASH_SALT",
     os.environ.get("TELEGRAM_HASH_SALT", "vigiaslp_e06_default_salt_2026"),
 ).strip()
-DB_PATH: str = os.environ.get(
-    "DB_PATH",
-    os.environ.get("SQLITE_DB_PATH", str(BASE_DIR / "vigiaslp_e06.db")),
-).strip()
+DB_PATH: str = _resolver_db_path(
+    os.environ.get("DB_PATH", os.environ.get("SQLITE_DB_PATH", "vigiaslp_e06.db")).strip()
+)
 COLONIAS_JSON_PATH: Path = Path(
     os.environ.get(
         "COLONIAS_JSON_PATH", str(BASE_DIR / "data" / "colonias_slp.json")

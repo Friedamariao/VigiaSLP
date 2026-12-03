@@ -56,7 +56,7 @@ def obtener_handler_consulta(
         if registro:
             estado_actual = registro["estado"]
             if remoto and isinstance(remoto.get("estado"), str):
-                estado_actual = f"{remoto['estado']} (API Central E01)"
+                estado_actual = f"{registro['estado']} / {remoto['estado']} (API Central E01)"
 
             linea_e01 = (
                 f"• *Folio E01:* `{registro['folio_e01']}`\n"

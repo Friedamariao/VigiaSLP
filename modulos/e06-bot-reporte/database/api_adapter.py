@@ -9,8 +9,15 @@ import urllib.parse
 import urllib.request
 from datetime import datetime
 from typing import Any
+from urllib.parse import urlparse
 
 logger = logging.getLogger(__name__)
+_ORIG_URLOPEN = urllib.request.urlopen
+
+
+def _es_url_local(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return host in {"localhost", "127.0.0.1", "::1"}
 
 AVISO_OFICIAL_E01 = (
     "Emergencias: 911. Denuncia anónima: 089. Esta plataforma no sustituye "
@@ -85,6 +92,13 @@ class E01ApiClient:
         """Indica si existe una URL configurada para el servidor E01."""
         return bool(self._base_url)
 
+    def _abrir_peticion(self, req: urllib.request.Request):
+        """Ejecuta la petición HTTP evitando el proxy del sistema para hosts locales."""
+        if urllib.request.urlopen is _ORIG_URLOPEN and _es_url_local(self._base_url):
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            return opener.open(req, timeout=self._timeout)
+        return urllib.request.urlopen(req, timeout=self._timeout)
+
     def _get_json(self, path_with_query: str) -> dict[str, Any] | None:
         if not self.habilitado:
             return None
@@ -95,7 +109,7 @@ class E01ApiClient:
             method="GET",
         )
         try:
-            with urllib.request.urlopen(req, timeout=self._timeout) as resp:
+            with self._abrir_peticion(req) as resp:
                 raw = resp.read().decode("utf-8")
                 data = json.loads(raw)
                 return data if isinstance(data, dict) else None
@@ -139,7 +153,7 @@ class E01ApiClient:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=self._timeout) as resp:
+            with self._abrir_peticion(req) as resp:
                 raw = resp.read().decode("utf-8")
                 data = json.loads(raw) if raw else {}
                 return {

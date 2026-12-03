@@ -1,5 +1,6 @@
 """Punto de entrada principal del Bot de Telegram VigíaSLP — Módulo E06."""
 
+import asyncio
 import logging
 from telegram.ext import Application
 
@@ -62,6 +63,10 @@ def main() -> None:
 
     logger.info("Iniciando VigíaSLP Módulo E06 en modo Polling...")
     app = construir_aplicacion(config.TELEGRAM_BOT_TOKEN, db_manager, api_client=api_client)
+    try:
+        asyncio.get_event_loop()
+    except RuntimeError:
+        asyncio.set_event_loop(asyncio.new_event_loop())
     app.run_polling(drop_pending_updates=True)
 
 
