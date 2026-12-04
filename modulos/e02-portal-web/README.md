@@ -4,16 +4,14 @@ Carpeta del módulo Portal web ciudadano (Equipo E02, VigíaSLP). Ver CONTRIBUTI
 
 ## Entrega Final
 
-### Entrega Final — ISW2_E02_EntregaFinal_Leos.rar
+### Entrega Final — archivos sueltos
 
-Entrega final del portal web (3 de diciembre de 2026): el portal en su versión mínima funcional, integrado con la API real (E01) y la autenticación (E09). Es un archivo `.rar` con:
+Entrega final del portal web (3 de diciembre de 2026): el portal en su versión mínima funcional, integrado con la API real (E01) y la autenticación (E09).
 
 - `ISW2_E02_Alcance_Minimo.docx` — alcance mínimo del Equipo 02: qué sí entrega y qué depende de otros equipos
 - `Vig_aSLP_E02_-_Portal_React__1___1.html` — el portal en un solo archivo; se abre directo en el navegador
 - `vigiaslp-portal-local/` — proyecto local de integración: portal + API + base de datos con Docker
 - `INSTRUCCIONES_EJECUCION.txt` — cómo ejecutar la página
-
-Para abrirlo se necesita WinRAR o una herramienta compatible con `.rar` (por ejemplo, 7-Zip).
 
 **Cómo ejecutar la página:** dentro de `vigiaslp-portal-local/`, ejecuta `docker compose up --build` y abre http://localhost:8080. La API queda en http://localhost:8000/docs.
 
