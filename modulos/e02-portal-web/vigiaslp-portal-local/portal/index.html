@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>VigíaSLP E02 — Portal Ciudadano</title>
+    <meta name="description" content="Portal Web Ciudadano de VigíaSLP (E02): reporte anónimo en 4 pasos, consulta de folio y mapa de reportes." />
+    <!-- Tipografías del diseño E02. Sin internet se usan las del sistema. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <!-- Leaflet incluido en el proyecto (sin CDN). -->
+    <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css" />
+    <link rel="stylesheet" href="css/estilos.css" />
+  </head>
+  <body>
+    <div id="root">
+      <main style="max-width:720px;margin:40px auto;padding:0 18px;font-family:sans-serif">
+        <p>Cargando el Portal Ciudadano…</p>
+        <noscript>Este portal necesita JavaScript. En una emergencia llama al 911.</noscript>
+      </main>
+    </div>
+    <script src="vendor/react-18.3.1/react.production.min.js"></script>
+    <script src="vendor/react-18.3.1/react-dom.production.min.js"></script>
+    <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,64 @@
+# VigíaSLP · entorno local de integración del Portal web ciudadano (E02)
+#   db     -> PostGIS con el esquema de E01 y la tabla de usuarios de E09   (backend/db)
+#   api    -> API central E01 con autenticación JWT/RBAC de E09            (backend/api)
+#   portal -> Portal web ciudadano E02 servido por nginx                     (portal/)
+#
+# Uso:  docker compose up --build      Portal: http://localhost:8080   Swagger: http://localhost:8000/docs
+services:
+  db:
+    image: postgis/postgis:15-3.4
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vigiaslp}
+      POSTGRES_USER: ${POSTGRES_USER:-vigia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cambiar_en_local}
+    volumes:
+      - ./backend/db:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT_HOST:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vigia} -d ${POSTGRES_DB:-vigiaslp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./backend/api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vigiaslp}
+      POSTGRES_USER: ${POSTGRES_USER:-vigia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cambiar_en_local}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      OFUSCACION_DECIMALES: ${OFUSCACION_DECIMALES:-3}
+      CORS_ORIGENES: ${CORS_ORIGENES:-http://localhost:8080}
+      # E09 activo por defecto en local para probar la integración real.
+      AUTH_MODO: ${AUTH_MODO:-jwt}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-solo-desarrollo-local-cambiar-esta-clave-0123456789}
+      JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES:-30}
+      E09_BOOTSTRAP_ADMIN_USERNAME: ${E09_BOOTSTRAP_ADMIN_USERNAME:-admin_local}
+      E09_BOOTSTRAP_ADMIN_PASSWORD: ${E09_BOOTSTRAP_ADMIN_PASSWORD:-cambiar-admin-local}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  portal:
+    image: nginx:1.27-alpine
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - ./portal:/usr/share/nginx/html:ro
+      - ./portal/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "${PORTAL_PORT:-8080}:80"
+
+volumes:
+  pgdata:
