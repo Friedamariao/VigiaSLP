@@ -43,7 +43,7 @@ function crear_reporte(): never {
 
 // Los filtros espaciales usan la ubicación aproximada para no revelar la exacta
 function listar_reportes(bool $porRadio): never {
-    $donde = ["r.estado <> 'rechazado'"];
+    $donde = ["r.estado = 'validado'"];   // E08: solo se publican los reportes Validados
     $args  = [];
     $puntos = "t.publicacion IN ('punto','aproximado')";
 

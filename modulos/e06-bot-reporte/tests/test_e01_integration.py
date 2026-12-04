@@ -323,3 +323,110 @@ def test_flujo_telegram_con_e01_activo_y_fallback_offline(
         assert len(db_off.obtener_pendientes_sincronizacion()) == 1
 
     asyncio.run(ejecutar())
+
+
+def test_consulta_estado_e08_y_limite_tasa_e09(tmp_path: Path, monkeypatch) -> None:
+    """Verifica consulta O(1) GET /reportes/{folio}/estado (E08) y manejo HTTP 429 (E09)."""
+    estados = {
+        "VS-0000000099": ("en_revision", "En revisión"),
+        "E08-DEMO-001": ("pendiente", "Recibido"),
+    }
+
+    def fake_urlopen(req: urllib.request.Request, timeout: float = 5.0):
+        parsed = urlparse(req.full_url)
+        metodo = req.get_method()
+
+        if metodo == "POST" and parsed.path == "/api/v1/reportes":
+            raise urllib.error.HTTPError(
+                req.full_url,
+                429,
+                "Too Many Requests",
+                hdrs={"Retry-After": "600"},  # type: ignore[arg-type]
+                fp=io.BytesIO(
+                    b'{"error":{"codigo":"demasiadas_peticiones","mensaje":"Demasiadas peticiones"}}'
+                ),
+            )
+
+        if metodo == "GET" and parsed.path.startswith("/api/v1/reportes/") and parsed.path.endswith("/estado"):
+            folio = parsed.path.split("/")[4]
+            if folio in estados:
+                est, etq = estados[folio]
+                return _FakeHttpResponse(
+                    200, {"folio": folio, "estado": est, "estado_etiqueta": etq}
+                )
+
+        if metodo == "GET" and parsed.path == "/api/v1/reportes":
+            # Simula regla E08: GET /reportes solo devuelve reportes 'validado' (vacío aquí)
+            return _FakeHttpResponse(200, {"datos": [], "meta": {"pagina": 1, "por_pagina": 100, "total": 0}})
+
+        raise urllib.error.HTTPError(
+            req.full_url,
+            404,
+            "Not Found",
+            hdrs=None,  # type: ignore[arg-type]
+            fp=io.BytesIO(b'{"error":{"codigo":"no_encontrado","mensaje":"No encontrado"}}'),
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    async def ejecutar() -> None:
+        client = E01ApiClient("http://localhost:8000")
+        db = DatabaseManager(str(tmp_path / "e08_e09.db"))
+        db.inicializar_bd()
+
+        reg = db.insertar_reporte(
+            {
+                "user_hash": "c" * 64,
+                "categoria_clave": "RTR",
+                "categoria_nombre": "Robo a transeúnte",
+                "descripcion": "Prueba de límite de tasa E09 y moderación E08",
+                "latitud": 22.1515,
+                "longitud": -100.9763,
+                "colonia": "Centro Histórico",
+                "precision_ubicacion": "gps_exacta",
+                "fecha_incidente": "2026-12-04T11:00:00-06:00",
+                "publicable_mapa": True,
+            }
+        )
+
+        # 1. HTTP 429 de E09 se captura limpiamente y el reporte sigue pendiente de sync
+        res_429 = client.enviar_reporte(reg)
+        assert res_429["conectado"] is False
+        assert res_429.get("rate_limited") is True
+        assert res_429.get("retry_after") == "600"
+        assert len(db.obtener_pendientes_sincronizacion()) == 1
+
+        # 2. Vincular folio E01 y verificar que /mireporte lea estado 'En revisión' desde E08
+        db.marcar_sincronizado(reg["folio"], folio_e01="VS-0000000099")
+        q_handler = obtener_handler_consulta(db, api_client=client)
+
+        ctx = MagicMock()
+        ctx.args = ["VS-0000000099"]
+        msg = MagicMock()
+        msg.reply_text = AsyncMock()
+        upd = SimpleNamespace(
+            message=msg,
+            effective_message=msg,
+            effective_user=SimpleNamespace(id=888001),
+        )
+        await q_handler.callback(upd, ctx)
+        texto = msg.reply_text.call_args[0][0]
+        assert "En revisión — en_revision (API Central E01)" in texto
+        actualizado = db.buscar_por_folio("VS-0000000099")
+        assert actualizado is not None and actualizado["estado"] == "En revisión"
+
+        # 3. Consultar folio E08-DEMO-001 solo existente en servidor remoto E08
+        ctx.args = ["E08-DEMO-001"]
+        msg2 = MagicMock()
+        msg2.reply_text = AsyncMock()
+        upd2 = SimpleNamespace(
+            message=msg2,
+            effective_message=msg2,
+            effective_user=SimpleNamespace(id=888001),
+        )
+        await q_handler.callback(upd2, ctx)
+        texto2 = msg2.reply_text.call_args[0][0]
+        assert "E08-DEMO-001" in texto2
+        assert "Recibido — pendiente" in texto2
+
+    asyncio.run(ejecutar())

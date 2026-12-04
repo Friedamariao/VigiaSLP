@@ -74,10 +74,20 @@ CONVERSATION_TIMEOUT_SECONDS: int = int(
     ).strip()
 )
 
-# Integración opcional con API central E01
-E01_API_URL: str = _normalizar_url_e01(os.environ.get("E01_API_URL", ""))
+# Integración opcional con API central E01 (acepta E01_API_URL o alias API_BASE_URL de E07)
+E01_API_URL: str = _normalizar_url_e01(
+    os.environ.get("E01_API_URL", "").strip()
+    or os.environ.get("API_BASE_URL", "").strip()
+)
 E01_TIMEOUT_SEGUNDOS: float = float(
     os.environ.get("E01_TIMEOUT_SEGUNDOS", "5.0").strip()
+)
+
+# Parámetros del módulo integrado de Alertas por Zona (E07)
+RADIOS_ALERTA_PERMITIDOS: tuple[int, ...] = (250, 500, 1000)
+AVISO_LEGAL_INFORMATIVO: str = (
+    "⚠️ _Nota: Esta información proviene de reportes ciudadanos colaborativos y no "
+    "constituye cifras oficiales. Este bot no sustituye al 911 ni al 089._"
 )
 
 
@@ -142,7 +152,10 @@ class AppConfig:
                 str(BASE_DIR / "data" / "catalogo_delitos.json"),
             ).strip()
         )
-        e01_url = _normalizar_url_e01(os.environ.get("E01_API_URL", ""))
+        e01_url = _normalizar_url_e01(
+            os.environ.get("E01_API_URL", "").strip()
+            or os.environ.get("API_BASE_URL", "").strip()
+        )
         e01_timeout = float(os.environ.get("E01_TIMEOUT_SEGUNDOS", "5.0").strip())
         cooldown = int(
             os.environ.get(

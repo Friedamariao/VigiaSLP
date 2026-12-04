@@ -6,7 +6,7 @@ from datetime import datetime, timezone, timedelta
 
 import config
 
-FOLIO_REGEX = re.compile(r"^(VSLP-TG-\d{4,}|VS-[0-9A-F]{10})$")
+FOLIO_REGEX = re.compile(r"^(VSLP-TG-\d{4,}|VS-[0-9A-F]{10}|E08-DEMO-\d{3})$")
 
 
 def hash_user(telegram_user_id: int | str, salt: str | None = None) -> str:

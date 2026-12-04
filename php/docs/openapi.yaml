@@ -114,3 +114,113 @@ paths:
       responses:
         '200': {description: 'Correcto'}
         '400': {description: 'Datos inválidos'}
+  /reportes/publicos:
+    get:
+      summary: 'E08 · Reportes públicos (solo Validados; mismos filtros que GET /reportes)'
+      responses:
+        '200': {description: 'Correcto'}
+  /reportes/{folio}/estado:
+    get:
+      summary: 'E08 · Estado de un reporte por folio (pendiente, en_revision, validado, rechazado, duplicado)'
+      parameters:
+        - {name: folio, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: 'Correcto'}
+        '404': {description: 'Folio no encontrado'}
+  /moderacion/reportes:
+    get:
+      summary: 'E08 · Cola de moderación (ubicación exacta y descripción). Rol moderador o administrador'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: estado, in: query, required: false, description: 'pendiente, en_revision, validado, rechazado o duplicado', schema: {type: string}}
+        - {name: tipo, in: query, required: false, description: 'Clave de 3 letras', schema: {type: string}}
+        - {name: pagina, in: query, required: false, description: 'Página', schema: {type: integer}}
+        - {name: por_pagina, in: query, required: false, description: 'Máximo 100', schema: {type: integer}}
+      responses:
+        '200': {description: 'Correcto'}
+        '400': {description: 'Filtro inválido'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+  /moderacion/reportes/{folio}:
+    get:
+      summary: 'E08 · Detalle de un reporte'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: folio, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: 'Correcto'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '404': {description: 'Folio no encontrado'}
+  /moderacion/reportes/{folio}/estado:
+    post:
+      summary: 'E08 · Cambiar estado (pendiente→en_revision; en_revision→validado|rechazado|duplicado con motivo). El moderador es el usuario del token'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: folio, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [estado], properties: {estado: {type: string}, motivo: {type: string}}}
+      responses:
+        '200': {description: 'Cambio aplicado y auditado'}
+        '400': {description: 'Datos inválidos o motivo faltante'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '404': {description: 'Folio no encontrado'}
+        '409': {description: 'Transición no permitida'}
+  /moderacion/reportes/{folio}/duplicados:
+    get:
+      summary: 'E08 · Posibles duplicados (mismo tipo, menos de 100 m y menos de 2 h)'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: folio, in: path, required: true, schema: {type: string}}
+      responses:
+        '200': {description: 'Correcto'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+        '404': {description: 'Folio no encontrado'}
+  /moderacion/auditoria:
+    get:
+      summary: 'E08 · Bitácora de moderación, más reciente primero'
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: folio, in: query, required: false, schema: {type: string}}
+        - {name: pagina, in: query, required: false, schema: {type: integer}}
+        - {name: por_pagina, in: query, required: false, description: 'Máximo 100', schema: {type: integer}}
+      responses:
+        '200': {description: 'Correcto'}
+        '401': {description: 'Sin sesión, o token inválido o vencido'}
+  /incidencia:
+    get:
+      summary: 'E05 · Consulta oficial mensual SESNSP (2015-2025, municipio 24028, solo lectura)'
+      parameters:
+        - {name: anio, in: query, required: false, description: 'Año (2015 a 2025)', schema: {type: integer}}
+        - {name: mes, in: query, required: false, description: 'Mes (1 a 12)', schema: {type: integer}}
+        - {name: tipo, in: query, required: false, description: 'Denominación oficial SESNSP', schema: {type: string}}
+        - {name: subtipo, in: query, required: false, description: 'Subtipo oficial SESNSP', schema: {type: string}}
+        - {name: pagina, in: query, required: false, description: 'Página', schema: {type: integer}}
+        - {name: por_pagina, in: query, required: false, description: 'Máximo 100 (defecto 50)', schema: {type: integer}}
+      responses:
+        '200': {description: 'Correcto'}
+        '400': {description: 'Parámetros inválidos o desagregación no disponible'}
+  /incidencia/resumen:
+    get:
+      summary: 'E05 · Resumen estadístico SESNSP agrupado por año, mes y tipo'
+      parameters:
+        - {name: anio, in: query, required: false, schema: {type: integer}}
+        - {name: mes, in: query, required: false, schema: {type: integer}}
+        - {name: tipo, in: query, required: false, schema: {type: string}}
+        - {name: subtipo, in: query, required: false, schema: {type: string}}
+      responses:
+        '200': {description: 'Correcto'}
+        '400': {description: 'Parámetros inválidos'}
+  /fuentes:
+    get:
+      summary: 'E05 · Inventario de fuentes externas y bitácora de cargas'
+      responses:
+        '200': {description: 'Correcto'}
+  /geo/municipio:
+    get:
+      summary: 'E05 · Cartografía municipal GeoJSON (EPSG:4326, INEGI clave 24028)'
+      responses:
+        '200': {description: 'FeatureCollection GeoJSON'}
+        '404': {description: 'Cartografía no cargada'}
+

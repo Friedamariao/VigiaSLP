@@ -56,7 +56,13 @@ def obtener_handler_consulta(
         if registro:
             estado_actual = registro["estado"]
             if remoto and isinstance(remoto.get("estado"), str):
-                estado_actual = f"{registro['estado']} / {remoto['estado']} (API Central E01)"
+                estado_remoto = remoto["estado"]
+                etiqueta = remoto.get("estado_etiqueta")
+                if isinstance(etiqueta, str) and etiqueta.strip():
+                    db_manager.actualizar_estado_folio(registro["folio"], etiqueta)
+                    estado_actual = f"{etiqueta} — {estado_remoto} (API Central E01)"
+                else:
+                    estado_actual = f"{registro['estado']} / {estado_remoto} (API Central E01)"
 
             linea_e01 = (
                 f"• *Folio E01:* `{registro['folio_e01']}`\n"
@@ -75,11 +81,26 @@ def obtener_handler_consulta(
             return
 
         if remoto:
+            estado_remoto = remoto.get("estado", "pendiente")
+            etiqueta = remoto.get("estado_etiqueta")
+            estado_texto = (
+                f"{etiqueta} — {estado_remoto}"
+                if isinstance(etiqueta, str) and etiqueta.strip()
+                else str(estado_remoto)
+            )
+            linea_cat = (
+                f"• *Categoría:* `{remoto['tipo']}`\n" if remoto.get("tipo") else ""
+            )
+            linea_fecha = (
+                f"• *Fecha del hecho:* {remoto['fecha_hecho']}\n"
+                if remoto.get("fecha_hecho")
+                else ""
+            )
             respuesta = (
                 f"📋 *Estado del Reporte {remoto.get('folio', folio)}*\n\n"
-                f"• *Categoría:* `{remoto.get('tipo', 'N/D')}`\n"
-                f"• *Fecha del hecho:* {remoto.get('fecha_hecho', 'N/D')}\n"
-                f"• *Estado actual:* *{remoto.get('estado', 'pendiente')}* (API Central E01)"
+                f"{linea_cat}"
+                f"{linea_fecha}"
+                f"• *Estado actual:* *{estado_texto}* (API Central E01)"
             )
             await update.message.reply_text(respuesta, parse_mode="Markdown")
             return

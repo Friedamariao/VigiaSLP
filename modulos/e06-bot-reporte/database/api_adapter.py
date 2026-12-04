@@ -125,9 +125,44 @@ class E01ApiClient:
     def obtener_catalogo_delitos(self) -> list[dict[str, Any]]:
         """Consulta GET /api/v1/catalogos/tipos-delito?por_pagina=100."""
         data = self._get_json("/catalogos/tipos-delito?por_pagina=100")
-        if not data or not isinstance(data.get("datos"), list):
+        if not data:
             return []
-        return data["datos"]
+        items = data.get("datos", data.get("items"))
+        return items if isinstance(items, list) else []
+
+    def consultar_reportes_radio(
+        self,
+        lat: float,
+        lon: float,
+        metros: int = 500,
+        por_pagina: int = 20,
+    ) -> dict[str, Any] | None:
+        """Consulta GET /api/v1/reportes/radio?lat=...&lon=...&metros=... (consumido por E07)."""
+        if not self.habilitado:
+            return None
+        qs = urllib.parse.urlencode(
+            {
+                "lat": f"{float(lat):.6f}",
+                "lon": f"{float(lon):.6f}",
+                "metros": int(metros),
+                "por_pagina": int(por_pagina),
+            }
+        )
+        data = self._get_json(f"/reportes/radio?{qs}")
+        if not data:
+            return None
+        datos = data.get("datos", data.get("reportes", []))
+        if not isinstance(datos, list):
+            datos = []
+        meta = data.get("meta") if isinstance(data.get("meta"), dict) else {}
+        total = int(meta.get("total", data.get("total", len(datos))))
+        aviso = str(meta.get("aviso", AVISO_OFICIAL_E01))
+        return {
+            "conectado": True,
+            "datos": datos,
+            "total": total,
+            "aviso": aviso,
+        }
 
     def geocodificacion_inversa(self, lat: float, lon: float) -> dict[str, Any] | None:
         """Consulta GET /api/v1/geo/inversa?lat=...&lon=..."""
@@ -166,6 +201,19 @@ class E01ApiClient:
                 }
         except urllib.error.HTTPError as exc:
             err_body = exc.read().decode("utf-8", errors="replace")
+            if exc.code == 429:
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                logger.warning(
+                    "E01/E09 aplicó límite de tasa (HTTP 429, Retry-After=%s): %s; reporte conservado localmente.",
+                    retry_after,
+                    err_body,
+                )
+                return {
+                    "conectado": False,
+                    "registrado": False,
+                    "rate_limited": True,
+                    "retry_after": retry_after,
+                }
             logger.warning(
                 "E01 rechazó POST /reportes (HTTP %s): %s; reporte conservado localmente.",
                 exc.code,
@@ -179,10 +227,24 @@ class E01ApiClient:
             )
             return {"conectado": False, "registrado": False}
 
-    def consultar_reporte_por_folio(self, folio: str) -> dict[str, Any] | None:
-        """Busca un folio en GET /api/v1/reportes (paginando hasta localizarlo)."""
+    def consultar_estado_folio(self, folio: str) -> dict[str, Any] | None:
+        """Consulta GET /api/v1/reportes/{folio}/estado (E08: todos los estados de moderación)."""
         if not self.habilitado:
             return None
+        objetivo = urllib.parse.quote(folio.strip().upper(), safe="")
+        data = self._get_json(f"/reportes/{objetivo}/estado")
+        if data and isinstance(data.get("estado"), str):
+            return data
+        return None
+
+    def consultar_reporte_por_folio(self, folio: str) -> dict[str, Any] | None:
+        """Consulta el estado de un folio vía E08 (/reportes/{folio}/estado) con respaldo paginado."""
+        if not self.habilitado:
+            return None
+        estado_e08 = self.consultar_estado_folio(folio)
+        if estado_e08 is not None:
+            return estado_e08
+
         objetivo = folio.strip().upper()
         for pagina in range(1, 11):
             data = self._get_json(f"/reportes?pagina={pagina}&por_pagina=100")

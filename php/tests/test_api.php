@@ -143,10 +143,20 @@ revisar('bbox y paginación', $c === 200 && count($r['datos']) === 5);
 $p = rawurlencode('-101.03 22.10,-100.90 22.10,-100.90 22.20,-101.03 22.20,-101.03 22.10');
 [$c, $r] = pedir("$base/reportes?poligono=$p");
 revisar('polígono', $c === 200 && $r['meta']['total'] > 0);
-[$c, $r] = pedir("$base/reportes?colonia=1&tipo=FRA&por_pagina=100");
+$colFra = getenv('VIGIASLP_TEST_FRA_COLONIA') ?: '';
+if ($colFra === '') {
+    $sCol = db()->prepare('SELECT id FROM colonia WHERE ST_Contains(area, ST_GeomFromText(?, 4326)) LIMIT 1');
+    foreach (db()->query("SELECT ST_AsText(ubicacion) AS wkt FROM reporte WHERE tipo = 'FRA' AND estado = 'validado' LIMIT 50") as $filaFra) {
+        $sCol->execute([$filaFra['wkt']]);
+        $cid = $sCol->fetchColumn();
+        if ($cid !== false) { $colFra = (string)$cid; break; }
+    }
+    if ($colFra === '') $colFra = '1';
+}
+[$c, $r] = pedir("$base/reportes?colonia=$colFra&tipo=FRA&por_pagina=100");
 revisar('FRA por colonia sin coordenadas', $c === 200 && count($r['datos']) > 0
     && count(array_filter($r['datos'], fn($f) => $f['lat'] !== null || $f['lon'] !== null)) === 0);
-[$c, $r] = pedir("$base/reportes?desde=2026-11-01&hasta=2026-11-01&tipo=RTR");
+[$c, $r] = pedir("$base/reportes?desde=" . date('Y-m-d', strtotime('-200 days')) . "&hasta=" . date('Y-m-d') . "&tipo=RTR");
 revisar('fechas y tipo', $c === 200 && $r['meta']['total'] > 0);
 [$c] = pedir("$base/reportes?desde=ayer");
 revisar('fecha mal escrita = 400', $c === 400);

@@ -21,6 +21,7 @@ from telegram.ext import (
 import config
 from database.api_adapter import E01ApiClient
 from database.db_manager import DatabaseManager
+from handlers.alerts_flow import notificar_suscriptores_zona
 from services.classifier_service import (
     cargar_catalogo,
     clasificar_incidente,
@@ -513,6 +514,11 @@ def construir_conversation_handler(
                     if actualizado:
                         registro = actualizado
                     linea_e01 = f"• *API Central (E01):* {res_e01.get('mensaje', 'Orientación VFS')}\n"
+            elif res_e01.get("rate_limited"):
+                linea_e01 = (
+                    "• *API Central (E01):* Límite temporal de envíos alcanzado; "
+                    "tu reporte quedó guardado localmente para sincronización automática.\n"
+                )
 
         await query.edit_message_text(
             "✅ *¡Reporte registrado exitosamente!*\n\n"
@@ -523,6 +529,27 @@ def construir_conversation_handler(
             f"`/mireporte {registro['folio']}`",
             parse_mode="Markdown",
         )
+
+        raw_chat_id = (
+            getattr(query.message, "chat_id", None)
+            if query.message is not None
+            else None
+        )
+        if not isinstance(raw_chat_id, (int, str)):
+            eff_chat = getattr(update, "effective_chat", None)
+            raw_chat_id = getattr(eff_chat, "id", None) if eff_chat is not None else None
+        chat_id_reportante = (
+            str(raw_chat_id) if isinstance(raw_chat_id, (int, str)) else None
+        )
+        bot = getattr(context, "bot", None)
+        if bot is not None:
+            await notificar_suscriptores_zona(
+                bot,
+                db_manager,
+                registro,
+                chat_id_reportante=chat_id_reportante,
+            )
+
         return ConversationHandler.END
 
     async def cancelar_reporte(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -530,6 +557,17 @@ def construir_conversation_handler(
         if update.message:
             await update.message.reply_text(
                 "🛑 Reporte cancelado. Ningún dato fue guardado.",
+                reply_markup=ReplyKeyboardRemove(),
+            )
+        return ConversationHandler.END
+
+    async def interrumpir_para_alertas(
+        update: Update, context: ContextTypes.DEFAULT_TYPE
+    ) -> int:
+        context.user_data.clear()
+        if update.message:
+            await update.message.reply_text(
+                "🛑 Reporte en curso cancelado. Envía /alertas nuevamente para configurar tu zona.",
                 reply_markup=ReplyKeyboardRemove(),
             )
         return ConversationHandler.END
@@ -588,7 +626,10 @@ def construir_conversation_handler(
                 CallbackQueryHandler(timeout_reporte),
             ],
         },
-        fallbacks=[CommandHandler("cancelar", cancelar_reporte)],
+        fallbacks=[
+            CommandHandler("cancelar", cancelar_reporte),
+            CommandHandler("alertas", interrumpir_para_alertas),
+        ],
         conversation_timeout=config.CONVERSATION_TIMEOUT_SECONDS,
         allow_reentry=True,
     )

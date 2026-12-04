@@ -3,6 +3,8 @@ require __DIR__ . '/../../src/helpers.php';
 require __DIR__ . '/../../src/seguridad.php';
 require __DIR__ . '/../../src/catalogo.php';
 require __DIR__ . '/../../src/reportes.php';
+require __DIR__ . '/../../src/moderacion.php';
+require __DIR__ . '/../../src/incidencia.php';
 
 date_default_timezone_set('America/Mexico_City');
 iniciar();
@@ -38,10 +40,27 @@ try {
     }
     if ($metodo === 'GET' && $ruta === '/reportes/radio') listar_reportes(true);
     if ($metodo === 'GET' && $ruta === '/geo/inversa')    geo_inversa();
-     if ($metodo === 'POST' && $ruta === '/auth/login')    iniciar_sesion();
+    if ($metodo === 'POST' && $ruta === '/auth/login')    iniciar_sesion();
+
+    // E08 · Moderación
+    if ($metodo === 'GET' && $ruta === '/reportes/publicos') listar_reportes(false);
+    if ($metodo === 'GET' && preg_match('#^/reportes/([^/]+)/estado$#', $ruta, $c)) estado_publico($c[1]);
+    if ($metodo === 'GET' && $ruta === '/moderacion/reportes') cola_moderacion();
+    if ($metodo === 'GET' && $ruta === '/moderacion/auditoria') consultar_auditoria();
+    if (preg_match('#^/moderacion/reportes/([^/]+)(/estado|/duplicados)?$#', $ruta, $c)) {
+        $sub = $c[2] ?? '';
+        if ($metodo === 'GET' && $sub === '')            detalle_moderacion($c[1]);
+        if ($metodo === 'POST' && $sub === '/estado')    cambiar_estado($c[1]);
+        if ($metodo === 'GET' && $sub === '/duplicados') posibles_duplicados($c[1]);
+    }
+
+    // E05 · Datos oficiales (SESNSP) y cartografía municipal (solo lectura)
+    if ($metodo === 'GET' && $ruta === '/incidencia')         listar_incidencia_oficial();
+    if ($metodo === 'GET' && $ruta === '/incidencia/resumen') resumen_incidencia_oficial();
+    if ($metodo === 'GET' && $ruta === '/fuentes')            listar_fuentes_oficiales();
+    if ($metodo === 'GET' && $ruta === '/geo/municipio')      geo_municipio_oficial();
 
     error_api(404, 'no_encontrado', 'Ruta o método no disponible');
-    if ($metodo === 'POST' && $ruta === '/auth/login') iniciar_sesion();
 } catch (Throwable $e) {
     error_log($e->getMessage());
     error_api(500, 'error_interno', 'Error interno del servidor');

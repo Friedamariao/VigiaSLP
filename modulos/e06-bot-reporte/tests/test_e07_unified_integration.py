@@ -1,0 +1,455 @@
+"""Pruebas de integración del Bot Unificado VigíaSLP (Módulos E06 + E07)."""
+
+from __future__ import annotations
+
+import asyncio
+import importlib.util
+import json
+import urllib.error
+import urllib.request
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+from urllib.parse import parse_qs, urlparse
+
+from telegram.ext import CommandHandler, ConversationHandler
+
+from database.api_adapter import E01ApiClient
+from database.db_manager import DatabaseManager
+from handlers.alerts_flow import (
+    ALERTA_ESPERANDO_RADIO,
+    ALERTA_ESPERANDO_UBICACION,
+    ALERTA_SELECCIONANDO_COLONIA,
+    construir_conversation_handler_alertas,
+    obtener_handler_baja_alerta,
+    obtener_handler_delitos,
+    obtener_handler_mis_alertas,
+    obtener_handler_novedades,
+)
+from handlers.report_flow import (
+    CONFIRMANDO_CATEGORIA,
+    CONFIRMANDO_COLONIA,
+    CONFIRMANDO_RESUMEN,
+    ESPERANDO_DESCRIPCION,
+    ESPERANDO_FECHA_HORA,
+    ESPERANDO_UBICACION,
+    construir_conversation_handler,
+)
+from handlers.start_help import help_command, start_command
+from main import construir_aplicacion
+
+
+class _FakeHttpResponse:
+    def __init__(self, status: int, payload: dict) -> None:
+        self.status = status
+        self._raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+
+    def read(self) -> bytes:
+        return self._raw
+
+    def __enter__(self) -> "_FakeHttpResponse":
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        return None
+
+
+def _crear_ctx(bot=None) -> MagicMock:
+    ctx = MagicMock()
+    ctx.user_data = {}
+    ctx.args = []
+    if bot is not None:
+        ctx.bot = bot
+    else:
+        b = MagicMock()
+        b.send_message = AsyncMock()
+        ctx.bot = b
+    return ctx
+
+
+def _upd_msg(
+    texto: str | None = None,
+    location=None,
+    user_id: int = 9001,
+    chat_id: int = 9001,
+):
+    msg = MagicMock()
+    msg.text = texto
+    msg.location = location
+    msg.chat_id = chat_id
+    msg.reply_text = AsyncMock()
+    return SimpleNamespace(
+        message=msg,
+        effective_message=msg,
+        effective_user=SimpleNamespace(id=user_id),
+        effective_chat=SimpleNamespace(id=chat_id),
+        callback_query=None,
+    )
+
+
+def _upd_cb(data: str, user_id: int = 9001, chat_id: int = 9001):
+    msg = MagicMock()
+    msg.chat_id = chat_id
+    msg.reply_text = AsyncMock()
+    query = MagicMock()
+    query.data = data
+    query.message = msg
+    query.answer = AsyncMock()
+    query.edit_message_text = AsyncMock()
+    query.edit_message_reply_markup = AsyncMock()
+    return SimpleNamespace(
+        message=None,
+        effective_message=msg,
+        effective_user=SimpleNamespace(id=user_id),
+        effective_chat=SimpleNamespace(id=chat_id),
+        callback_query=query,
+    )
+
+
+def test_aplicacion_unificada_registra_comandos_e06_y_e07(tmp_path: Path) -> None:
+    """Verifica que una sola instancia Application registre todos los comandos de E06 y E07."""
+    db = DatabaseManager(str(tmp_path / "unified.db"))
+    db.inicializar_bd()
+    app = construir_aplicacion("123456:TEST_TOKEN_UNIFICADO", db)
+
+    comandos: set[str] = set()
+    for handler in app.handlers[0]:
+        if isinstance(handler, CommandHandler):
+            comandos.update(handler.commands)
+        elif isinstance(handler, ConversationHandler):
+            for ep in handler.entry_points:
+                if isinstance(ep, CommandHandler):
+                    comandos.update(ep.commands)
+
+    esperados = {
+        "start",
+        "ayuda",
+        "reportar",
+        "mireporte",
+        "alertas",
+        "misalertas",
+        "novedades",
+        "baja",
+        "delitos",
+    }
+    assert esperados.issubset(comandos)
+
+
+def test_start_y_ayuda_muestran_menu_unificado() -> None:
+    """Verifica que /start y /ayuda presenten las funciones de ambos módulos E06 y E07."""
+
+    async def ejecutar() -> None:
+        ctx = _crear_ctx()
+        u_start = _upd_msg("/start")
+        await start_command(u_start, ctx)
+        txt_start = u_start.message.reply_text.call_args[0][0]
+        for cmd in ("/reportar", "/mireporte", "/alertas", "/misalertas", "/novedades", "/baja", "/delitos"):
+            assert cmd in txt_start
+
+        u_help = _upd_msg("/ayuda")
+        await help_command(u_help, ctx)
+        txt_help = u_help.message.reply_text.call_args[0][0]
+        assert "911" in txt_help and "089" in txt_help
+        assert "/reportar" in txt_help and "/alertas" in txt_help
+
+        # Verificar enlace profundo desde el chatbot del Portal Web E02 (?start=reportar / ?start=alertas)
+        ctx.args = ["alertas"]
+        u_deep = _upd_msg("/start alertas")
+        await start_command(u_deep, ctx)
+        txt_deep = u_deep.message.reply_text.call_args[0][0]
+        assert "Portal Web VigíaSLP" in txt_deep and "/alertas" in txt_deep
+
+    asyncio.run(ejecutar())
+
+
+def test_flujo_alertas_gps_y_colonia_misalertas_y_baja(tmp_path: Path) -> None:
+    """Prueba el ciclo completo E07: /alertas (GPS y colonia), bbox SLP, /misalertas y /baja."""
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "alertas.db"))
+        db.inicializar_bd()
+        conv = construir_conversation_handler_alertas(db)
+        h_mis = obtener_handler_mis_alertas(db)
+        h_baja = obtener_handler_baja_alerta(db)
+        ctx = _crear_ctx()
+
+        # 1. /alertas -> rechaza coordenada fuera de SLP
+        estado = await conv.entry_points[0].callback(_upd_msg("/alertas", chat_id=101), ctx)
+        assert estado == ALERTA_ESPERANDO_UBICACION
+
+        fuera_slp = SimpleNamespace(latitude=19.4326, longitude=-99.1332)  # CDMX
+        estado = await conv.states[ALERTA_ESPERANDO_UBICACION][0].callback(
+            _upd_msg(location=fuera_slp, chat_id=101), ctx
+        )
+        assert estado == ALERTA_ESPERANDO_UBICACION
+
+        # 2. Pin GPS válido en Centro Histórico SLP -> selecciona radio 500 m
+        en_slp = SimpleNamespace(latitude=22.1515, longitude=-100.9763)
+        estado = await conv.states[ALERTA_ESPERANDO_UBICACION][0].callback(
+            _upd_msg(location=en_slp, chat_id=101), ctx
+        )
+        assert estado == ALERTA_ESPERANDO_RADIO
+
+        upd_r = _upd_cb("alerta_radio_500", chat_id=101)
+        estado = await conv.states[ALERTA_ESPERANDO_RADIO][0].callback(upd_r, ctx)
+        assert estado == ConversationHandler.END
+        txt_ok = upd_r.callback_query.edit_message_text.call_args[0][0]
+        assert "Suscripción #1 registrada" in txt_ok
+        assert "500 metros" in txt_ok
+
+        # 3. Segunda suscripción eligiendo colonia manualmente
+        await conv.entry_points[0].callback(_upd_msg("/alertas", chat_id=101), ctx)
+        estado = await conv.states[ALERTA_ESPERANDO_UBICACION][1].callback(
+            _upd_cb("alerta_ubic_manual", chat_id=101), ctx
+        )
+        assert estado == ALERTA_SELECCIONANDO_COLONIA
+
+        estado = await conv.states[ALERTA_SELECCIONANDO_COLONIA][1].callback(
+            _upd_cb("alerta_col_col_02", chat_id=101), ctx
+        )
+        assert estado == ALERTA_ESPERANDO_RADIO
+
+        upd_r2 = _upd_cb("alerta_radio_1000", chat_id=101)
+        estado = await conv.states[ALERTA_ESPERANDO_RADIO][0].callback(upd_r2, ctx)
+        assert estado == ConversationHandler.END
+
+        # 4. /misalertas lista las 2 zonas
+        upd_mis = _upd_msg("/misalertas", chat_id=101)
+        await h_mis.callback(upd_mis, ctx)
+        txt_mis = upd_mis.message.reply_text.call_args[0][0]
+        assert "ID #1" in txt_mis and "ID #2" in txt_mis
+
+        # 5. Otro usuario (chat 202) NO puede borrar la suscripción #1 del chat 101
+        ctx.args = ["1"]
+        upd_otro = _upd_msg("/baja 1", user_id=202, chat_id=202)
+        await h_baja.callback(upd_otro, ctx)
+        assert "No se encontró" in upd_otro.message.reply_text.call_args[0][0]
+        assert len(db.listar_suscripciones("101")) == 2
+
+        # 6. Chat 101 sí elimina su suscripción #1
+        upd_baja = _upd_msg("/baja 1", user_id=101, chat_id=101)
+        await h_baja.callback(upd_baja, ctx)
+        assert "eliminada correctamente" in upd_baja.message.reply_text.call_args[0][0]
+        assert len(db.listar_suscripciones("101")) == 1
+
+    asyncio.run(ejecutar())
+
+
+def test_delitos_y_novedades_online_e01_y_fallback_local(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Prueba /delitos y /novedades contra API E01 (meta.total) y fallback local SQLite."""
+    online = {"activo": True}
+
+    def fake_urlopen(req: urllib.request.Request, timeout: float = 5.0):
+        if not online["activo"]:
+            raise urllib.error.URLError("Connection refused")
+        parsed = urlparse(req.full_url)
+        qs = parse_qs(parsed.query)
+        if parsed.path == "/api/v1/catalogos/tipos-delito":
+            return _FakeHttpResponse(
+                200,
+                {
+                    "datos": [
+                        {"clave": "RTR", "nombre": "Robo a transeúnte", "publicacion": "punto"},
+                        {"clave": "VFS", "nombre": "Violencia familiar o sexual", "publicacion": "no"},
+                    ],
+                    "meta": {"pagina": 1, "por_pagina": 100, "total": 2},
+                },
+            )
+        if parsed.path == "/api/v1/reportes/radio":
+            assert qs["metros"] == ["500"]
+            return _FakeHttpResponse(
+                200,
+                {
+                    "datos": [
+                        {
+                            "folio": "VS-AABBCCDDEE",
+                            "tipo": "RTR",
+                            "fecha_hecho": "2026-12-01 18:30:00",
+                            "estado": "validado",
+                            "lat": 22.152,
+                            "lon": -100.976,
+                        }
+                    ],
+                    "meta": {"pagina": 1, "por_pagina": 20, "total": 7, "aviso": "Aviso E01"},
+                },
+            )
+        raise AssertionError(f"Ruta inesperada: {req.full_url}")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "novedades.db"))
+        db.inicializar_bd()
+        db.crear_suscripcion("303", 22.1515, -100.9763, 500, colonia="Centro Histórico")
+
+        # Reportes locales (uno publicable en Centro Histórico y uno VFS que NO debe salir)
+        db.insertar_reporte(
+            {
+                "user_hash": "a" * 64,
+                "categoria_clave": "RVE",
+                "categoria_nombre": "Robo de vehículo",
+                "descripcion": "Robo de coche estacionado",
+                "latitud": 22.1516,
+                "longitud": -100.9762,
+                "colonia": "Centro Histórico",
+                "precision_ubicacion": "gps_exacta",
+                "fecha_incidente": "2026-12-03T14:00:00-06:00",
+                "publicable_mapa": True,
+            }
+        )
+        db.insertar_reporte(
+            {
+                "user_hash": "b" * 64,
+                "categoria_clave": "VFS",
+                "categoria_nombre": "Violencia familiar o sexual",
+                "descripcion": "Incidente confidencial en domicilio",
+                "latitud": 22.1515,
+                "longitud": -100.9763,
+                "colonia": "Centro Histórico",
+                "precision_ubicacion": "gps_exacta",
+                "fecha_incidente": "2026-12-03T14:10:00-06:00",
+                "publicable_mapa": False,
+            }
+        )
+
+        client = E01ApiClient("http://localhost:8000")
+        h_delitos = obtener_handler_delitos(api_client=client)
+        h_nov = obtener_handler_novedades(db, api_client=client)
+        ctx = _crear_ctx()
+
+        # Online: /delitos lee E01 y marca VFS como no publicable
+        u_del = _upd_msg("/delitos", chat_id=303)
+        await h_delitos.callback(u_del, ctx)
+        txt_del = u_del.message.reply_text.call_args[0][0]
+        assert "API Central E01" in txt_del
+        assert "VFS" in txt_del and "911/089" in txt_del
+
+        # Online: /novedades lee meta.total=7 y resuelve RTR -> Robo a transeúnte
+        u_nov = _upd_msg("/novedades", chat_id=303)
+        await h_nov.callback(u_nov, ctx)
+        txt_nov = u_nov.message.reply_text.call_args[0][0]
+        assert "*7* reporte(s)" in txt_nov
+        assert "Robo a transeúnte (RTR)" in txt_nov
+        assert "VS-AABBCCDDEE" in txt_nov
+
+        # Offline: /delitos cae al catálogo local (12 categorías) y /novedades a SQLite (sin VFS)
+        online["activo"] = False
+        u_del_off = _upd_msg("/delitos", chat_id=303)
+        await h_delitos.callback(u_del_off, ctx)
+        txt_del_off = u_del_off.message.reply_text.call_args[0][0]
+        assert "Catálogo local VigíaSLP" in txt_del_off
+        assert "RAP" in txt_del_off and "VFS" in txt_del_off
+
+        u_nov_off = _upd_msg("/novedades", chat_id=303)
+        await h_nov.callback(u_nov_off, ctx)
+        txt_nov_off = u_nov_off.message.reply_text.call_args[0][0]
+        assert "*1* reporte(s) _(Registro local)_" in txt_nov_off
+        assert "Robo de vehículo" in txt_nov_off
+        assert "Violencia familiar" not in txt_nov_off
+
+    asyncio.run(ejecutar())
+
+
+def test_alerta_proactiva_e06_hacia_suscriptores_e07_y_proteccion_vfs(
+    tmp_path: Path,
+) -> None:
+    """Al crear un reporte publicable en E06, notifica a suscriptores E07; nunca en VFS."""
+
+    async def ejecutar() -> None:
+        db = DatabaseManager(str(tmp_path / "proactiva.db"))
+        db.inicializar_bd()
+
+        # Chat 1001 suscrito en Centro Histórico (500 m) -> DEBE recibir alerta
+        db.crear_suscripcion("1001", 22.1515, -100.9763, 500, colonia="Centro Histórico")
+        # Chat 1002 suscrito lejos (Lomas ~5 km) -> NO debe recibir alerta
+        db.crear_suscripcion("1002", 22.1410, -101.0280, 500, colonia="Lomas")
+        # Chat 2000 (el propio reportante) también suscrito en Centro -> NO auto-notificarse
+        db.crear_suscripcion("2000", 22.1515, -100.9763, 500, colonia="Centro Histórico")
+
+        bot_mock = MagicMock()
+        bot_mock.send_message = AsyncMock()
+        conv_rep = construir_conversation_handler(db)
+
+        # Reporte publicable (RTR) en Centro Histórico creado por chat 2000
+        ctx = _crear_ctx(bot=bot_mock)
+        await conv_rep.entry_points[0].callback(_upd_msg("/reportar", user_id=2000, chat_id=2000), ctx)
+        loc = SimpleNamespace(latitude=22.151678, longitude=-100.976123)
+        await conv_rep.states[ESPERANDO_UBICACION][0].callback(
+            _upd_msg(location=loc, user_id=2000, chat_id=2000), ctx
+        )
+        await conv_rep.states[CONFIRMANDO_COLONIA][0].callback(
+            _upd_cb("col_confirmar", user_id=2000, chat_id=2000), ctx
+        )
+        await conv_rep.states[ESPERANDO_DESCRIPCION][0].callback(
+            _upd_msg("Me asaltaron caminando y quitaron el celular", user_id=2000, chat_id=2000), ctx
+        )
+        await conv_rep.states[CONFIRMANDO_CATEGORIA][0].callback(
+            _upd_cb("cat_confirmar", user_id=2000, chat_id=2000), ctx
+        )
+        await conv_rep.states[ESPERANDO_FECHA_HORA][0].callback(
+            _upd_cb("fecha_ahora", user_id=2000, chat_id=2000), ctx
+        )
+        estado = await conv_rep.states[CONFIRMANDO_RESUMEN][0].callback(
+            _upd_cb("rep_enviar", user_id=2000, chat_id=2000), ctx
+        )
+        assert estado == ConversationHandler.END
+
+        assert bot_mock.send_message.await_count == 1
+        kwargs_envio = bot_mock.send_message.await_args.kwargs
+        assert kwargs_envio["chat_id"] == 1001
+        assert "RTR" in kwargs_envio["text"]
+        assert "22.152, -100.976" in kwargs_envio["text"]  # Coordenadas aproximadas (3 decimales)
+        assert "22.151678" not in kwargs_envio["text"]  # Nunca filtra GPS exacto
+
+        # Reporte confidencial VFS en Centro Histórico -> NO debe disparar alertas a nadie
+        bot_mock.send_message.reset_mock()
+        ctx_vfs = _crear_ctx(bot=bot_mock)
+        await conv_rep.entry_points[0].callback(_upd_msg("/reportar", user_id=2001, chat_id=2001), ctx_vfs)
+        await conv_rep.states[ESPERANDO_UBICACION][0].callback(
+            _upd_msg(location=loc, user_id=2001, chat_id=2001), ctx_vfs
+        )
+        await conv_rep.states[CONFIRMANDO_COLONIA][0].callback(
+            _upd_cb("col_confirmar", user_id=2001, chat_id=2001), ctx_vfs
+        )
+        await conv_rep.states[ESPERANDO_DESCRIPCION][0].callback(
+            _upd_msg("Caso grave de violencia familiar en domicilio", user_id=2001, chat_id=2001),
+            ctx_vfs,
+        )
+        await conv_rep.states[CONFIRMANDO_CATEGORIA][0].callback(
+            _upd_cb("cat_confirmar", user_id=2001, chat_id=2001), ctx_vfs
+        )
+        await conv_rep.states[ESPERANDO_FECHA_HORA][0].callback(
+            _upd_cb("fecha_ahora", user_id=2001, chat_id=2001), ctx_vfs
+        )
+        await conv_rep.states[CONFIRMANDO_RESUMEN][0].callback(
+            _upd_cb("rep_enviar", user_id=2001, chat_id=2001), ctx_vfs
+        )
+        assert bot_mock.send_message.await_count == 0
+
+    asyncio.run(ejecutar())
+
+
+def test_lanzador_delegado_e07_apunta_al_bot_unificado(tmp_path: Path) -> None:
+    """Verifica que modulos/e07-bot-consulta-alertas/bot.py y db.py deleguen al bot unificado."""
+    e07_dir = Path(__file__).resolve().parent.parent.parent / "e07-bot-consulta-alertas"
+
+    spec_bot = importlib.util.spec_from_file_location("e07_bot_delegado", e07_dir / "bot.py")
+    assert spec_bot is not None and spec_bot.loader is not None
+    mod_bot = importlib.util.module_from_spec(spec_bot)
+    spec_bot.loader.exec_module(mod_bot)
+    assert mod_bot.construir_aplicacion is construir_aplicacion
+
+    spec_db = importlib.util.spec_from_file_location("e07_db_delegado", e07_dir / "db.py")
+    assert spec_db is not None and spec_db.loader is not None
+    mod_db = importlib.util.module_from_spec(spec_db)
+    spec_db.loader.exec_module(mod_db)
+
+    mod_db.DB_NAME = str(tmp_path / "e07_wrapper.db")
+    mod_db.init_db()
+    sub_id = mod_db.crear_suscripcion("505", 22.1515, -100.9763, 250)
+    assert sub_id == 1
+    assert len(mod_db.listar_suscripciones("505")) == 1
+    assert mod_db.eliminar_suscripcion(sub_id, "505") is True
+    assert mod_db.listar_suscripciones("505") == []

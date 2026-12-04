@@ -14,6 +14,7 @@ import config  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def _aislar_config_e01(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Evita que pruebas unitarias lean E01_API_URL desde .env y envíen datos a XAMPP."""
+    """Evita que pruebas unitarias lean E01_API_URL/API_BASE_URL desde .env y envíen datos a XAMPP."""
     monkeypatch.setenv("E01_API_URL", "")
+    monkeypatch.setenv("API_BASE_URL", "")
     monkeypatch.setattr(config, "E01_API_URL", "")
