@@ -1,0 +1,150 @@
+body {
+    font-family: Calibri, Arial, sans-serif;
+    margin: 0;
+    color: #222;
+    background: #f6f7f9;
+}
+
+header {
+    background: #1f3a5f;
+    color: #fff;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+h1 {
+    font-size: 20px;
+    margin: 0;
+}
+
+h2 {
+    font-size: 15px;
+    margin: 0 0 8px;
+}
+
+form {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+main {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+    gap: 16px;
+    padding: 16px 24px;
+    align-items: start;
+}
+
+.graficas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 1100px) {
+    main {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .graficas {
+        grid-template-columns: 1fr;
+    }
+}
+
+.grafica {
+    position: relative;
+    height: 320px;
+}
+
+section {
+    background: #fff;
+    border: 1px solid #dde1e6;
+    border-radius: 6px;
+    padding: 12px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th,
+td {
+    border-bottom: 1px solid #e5e7eb;
+    padding: 4px 6px;
+    text-align: left;
+}
+
+#aviso {
+    text-align: center;
+    font-size: 12px;
+    color: #555;
+    padding: 8px;
+}
+
+#error {
+    background: #fde8e8;
+    color: #8a1c1c;
+    margin: 8px 24px;
+    padding: 8px 12px;
+    border-radius: 4px;
+}
+
+#muestra {
+    font-weight: 600;
+}
+
+#resumen {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    padding: 12px 24px 0;
+}
+
+.kpi {
+    background: #fff;
+    border: 1px solid #c9ccd1;
+    border-radius: 6px;
+    padding: 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.kpi-titulo {
+    font-size: 14px;
+}
+
+.kpi strong {
+    font-size: 20px;
+    color: #1f4e79;
+}
+
+@media (max-width: 800px) {
+    #resumen {
+        grid-template-columns: 1fr;
+    }
+}
+
+.pie {
+    font-size: 11px;
+    font-style: italic;
+    color: #555;
+    margin: 8px 0 0;
+}
+
+.nota {
+    font-size: 11px;
+    color: #555;
+    margin: 4px 0 0;
+}
