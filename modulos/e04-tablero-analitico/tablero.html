@@ -37,6 +37,7 @@
   </div>
   
   <main>
+    <div class="graficas">
     <section>
       <h2>Colonias con más reportes</h2>
       <div class="grafica"><canvas id="gTop"></canvas></div>
@@ -55,6 +56,14 @@
       <p class="pie"></p>
     </section>
     
+    <section>
+      <h2>Distribución por día y franja horaria</h2>
+      <div class="grafica"><canvas id="gMatriz"></canvas></div>
+      <p class="nota">Las franjas con menos de 3 reportes no se muestran.</p>
+      <p class="pie"></p>
+    </section>
+    </div>
+
     <section>
       <h2>Detalle por colonia y tipo</h2>
       <table id="tabla">

@@ -169,6 +169,30 @@
       .sort((a, b) => b.total - a.total || porNombre(a.tipo, b.tipo));
   }
 
+  // RF-04.4: distribución por día de la semana y franja horaria de toda la ciudad.
+  // Cada celda con menos de MIN_CELDA reportes se devuelve como null (no se muestra).
+  // Los reportes sin hora en fecha_hecho no entran a la matriz.
+  const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+  const FRANJAS = ["Madrugada (00-05)", "Mañana (06-11)", "Tarde (12-17)", "Noche (18-23)"];
+
+  function distribucionDiaHora(reportes) {
+    const cuenta = DIAS.map(() => FRANJAS.map(() => 0));
+    for (const r of reportes) {
+      const texto = String(r.fecha_hecho);
+      if (texto.length < 13) continue;
+      const [a, m, d] = texto.slice(0, 10).split("-").map(Number);
+      const hora = Number(texto.slice(11, 13));
+      if (!a || !m || !d || !(hora >= 0 && hora <= 23)) continue;
+      const dia = (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7;   // 0 = lunes
+      cuenta[dia][Math.floor(hora / 6)] += 1;
+    }
+    return {
+      dias: DIAS,
+      franjas: FRANJAS,
+      matriz: cuenta.map((fila) => fila.map((n) => (n >= MIN_CELDA ? n : null))),
+    };
+  }
+
   // RF-04.9: total por colonia (la misma regla de privacidad).
   function agregadosPorColonia(reportes, colonias) {
     const filas = [];
@@ -211,7 +235,7 @@
   const api = {
     MIN_CELDA, TIPO_EXCLUIDO, LEYENDA,
     puntoEnPoligono, coloniaDe, coloniasDeGeoJSON, filtrarPublicables,
-    conteoPorColoniaTipo, topColonias, tendenciaMensual, variacionPeriodo, totalesPorTipo,
+    conteoPorColoniaTipo, topColonias, tendenciaMensual, variacionPeriodo, totalesPorTipo, distribucionDiaHora,
     agregadosPorColonia, agregadosJSON, aCSV,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

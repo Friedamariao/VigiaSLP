@@ -101,7 +101,7 @@ test("agregados por colonia", () => {
 
 test("el CSV trae periodo, muestra, leyenda y los mismos valores que el conteo", () => {
   const rs = [...varios(3, "RTR", "2026-10-05 10:00:00"), ...varios(2, "RCV", "2026-10-05 10:00:00")];
-  const lineas = C.aCSV(C.conteoPorColoniaTipo(rs, COLONIAS), "2026-10-01", "2026-10-31", 5).replace("﻿", "").trim().split("\r\n");
+  const lineas = C.aCSV(C.conteoPorColoniaTipo(rs, COLONIAS), "2026-10-01", "2026-10-31", 5).replace("\uFEFF", "").trim().split("\r\n");
   assert.equal(lineas[0], "Periodo,2026-10-01 a 2026-10-31");
   assert.equal(lineas[1], "Muestra,5");
   assert.match(lineas[2], /no constituyen una cifra oficial/);
@@ -157,4 +157,32 @@ test("agregadosJSON incluye periodo, bandera de sintéticos y respeta el mínimo
   assert.equal(j.colonias[0].total, 3);
   const k = C.agregadosJSON([r(1), r(2)], colonias, "2026-06-01", "2026-12-01", false, "api");
   assert.equal(k.colonias.length, 0);
+});
+
+test("distribución día × franja: totales a mano y celdas con menos de 3 ocultas", () => {
+  // 2026-12-07 es lunes; 2026-12-12 es sábado
+  const rs = [
+    ...varios(4, "ROB", "2026-12-07 08:00:00"),     // lunes, mañana: 4
+    ...varios(3, "ROB", "2026-12-07 23:00:00"),     // lunes, noche: 3
+    ...varios(2, "ROB", "2026-12-12 14:00:00"),     // sábado, tarde: 2 (se oculta)
+    ...varios(3, "ROB", "2026-12-12 00:30:00"),     // sábado, madrugada: 3
+    rep("ROB", "2026-12-07"),                       // sin hora: no entra
+  ];
+  const d = C.distribucionDiaHora(rs);
+  assert.equal(d.dias[0], "Lunes");
+  assert.equal(d.matriz[0][1], 4);
+  assert.equal(d.matriz[0][3], 3);
+  assert.equal(d.matriz[5][2], null);
+  assert.equal(d.matriz[5][0], 3);
+  assert.equal(d.matriz[1][0], null);
+});
+
+test("distribución día × franja: los límites de hora caen en la franja correcta", () => {
+  const rs = [
+    ...varios(3, "ROB", "2026-12-08 05:59:00"),   // martes, madrugada
+    ...varios(3, "ROB", "2026-12-08 06:00:00"),   // martes, mañana
+    ...varios(3, "ROB", "2026-12-08 18:00:00"),   // martes, noche
+  ];
+  const d = C.distribucionDiaHora(rs);
+  assert.deepEqual(d.matriz[1], [3, 3, null, 3]);
 });

@@ -66,6 +66,25 @@
     };
   }
 
+  // Distribución día × franja: barras agrupadas por día; una franja con menos de 3 reportes no dibuja barra.
+  const COLORES_FRANJA = ["#1f3a5f", "#4a78a8", "#e0a03c", "#a8421f"];
+
+  function dibujarMatriz({ dias, franjas, matriz }) {
+    if (graficas.gMatriz) graficas.gMatriz.destroy();
+    graficas.gMatriz = new Chart($("gMatriz"), {
+      type: "bar",
+      data: {
+        labels: dias,
+        datasets: franjas.map((franja, j) => ({
+          label: franja,
+          data: matriz.map((fila) => fila[j]),
+          backgroundColor: COLORES_FRANJA[j],
+        })),
+      },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: true, position: "bottom" } } },
+    });
+  }
+
   function pintar() {
     const { desde, hasta, tipo, desdeAnterior, hastaAnterior } = leerFiltros();
     const rs = Calculos.filtrarPublicables(reportesPeriodo, desde, hasta, tipo);
@@ -79,6 +98,8 @@
       { indexAxis: "y", scales: { y: { ticks: { autoSkip: false, callback: etiquetaCorta } } } });
     dibujar("gTendencia", "line", tendencia.map((m) => etiquetaMes(m.mes, hasta)), tendencia.map((m) => m.total));
     dibujar("gTipo", "bar", porTipo.map((t) => t.tipo), porTipo.map((t) => t.total));
+
+    dibujarMatriz(Calculos.distribucionDiaHora(rs));
 
     $("tabla").tBodies[0].replaceChildren(...conteo.slice(0, 50).map((f) => {
       const tr = document.createElement("tr");
