@@ -1,0 +1,13 @@
+{
+  "name": "vigiaslp-e02-portal",
+  "version": "0.4.0-local",
+  "private": true,
+  "type": "module",
+  "description": "Portal web ciudadano VigíaSLP (E02) integrado con E01 (API) y E09 (auth). Mapa provisional hasta E03.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
