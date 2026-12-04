@@ -1,12 +1,13 @@
-/* Cálculo de los indicadores de E04. */
+/* Cálculo de los indicadores de E04. Funciones puras: no tocan la página ni la red.
+   Se usa en el navegador (variable global Calculos) y en las pruebas con Node. */
 (function (raiz) {
   "use strict";
 
-  const MIN_CELDA = 3; // no se muestra una celda con menos de 3 reportes
-  const TIPO_EXCLUIDO = "VFS"; // violencia familiar o sexual: nunca se calcula
+  const MIN_CELDA = 3;            // no se muestra una celda con menos de 3 reportes
+  const TIPO_EXCLUIDO = "VFS";    // violencia familiar o sexual: nunca se calcula
   const LEYENDA = "Datos de reportes ciudadanos; no constituyen una cifra oficial.";
 
-  // Un reporte es {folio, tipo, fecha_hecho: "AAAA-MM-DD HH:MM:SS", estado, latitud, longitud}.
+  // Un reporte es {folio, tipo, fecha_hecho: "AAAA-MM-DD HH:MM:SS", estado, lat, lon}.
   // La fecha se lee como texto para evitar problemas de zona horaria.
   const fechaDe = (r) => String(r.fecha_hecho).slice(0, 10);
   const mesDe = (r) => String(r.fecha_hecho).slice(0, 7);
@@ -27,21 +28,43 @@
     return dentro;
   }
 
-  // colonias = [{id, nombre, poligono}]. Devuelve la colonia o null.
+  // colonias = [{id, nombre, poligono, huecos?, caja?}]. Devuelve la colonia o null.
+  // Un punto dentro de un hueco del polígono no pertenece a esa colonia.
   function coloniaDe(lat, lon, colonias) {
     if (lat == null || lon == null) return null;
     for (const c of colonias) {
-      if (puntoEnPoligono(lon, lat, c.poligono)) return c;
+      if (c.caja && (lon < c.caja[0] || lon > c.caja[2] || lat < c.caja[1] || lat > c.caja[3])) continue;
+      if (!puntoEnPoligono(lon, lat, c.poligono)) continue;
+      if (c.huecos && c.huecos.some((h) => puntoEnPoligono(lon, lat, h))) continue;
+      return c;
     }
     return null;
   }
 
+  // Convierte un GeoJSON de polígonos en colonias. El id es properties.id o, si no existe, properties.clave
+  // (el formato de E05). Los nombres repetidos se distinguen con el código postal.
   function coloniasDeGeoJSON(geojson) {
-    return geojson.features.map((f) => ({
-      id: Number(f.properties.id),
-      nombre: f.properties.nombre,
-      poligono: f.geometry.coordinates[0],
-    }));
+    const colonias = geojson.features.map((f) => {
+      const p = f.properties;
+      const [exterior, ...huecos] = f.geometry.coordinates;
+      const lons = exterior.map((c) => c[0]);
+      const lats = exterior.map((c) => c[1]);
+      return {
+        id: p.id !== undefined ? p.id : p.clave,
+        nombre: p.nombre,
+        cp: p.codigo_postal || null,
+        poligono: exterior,
+        huecos,
+        caja: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)],
+      };
+    });
+    const veces = {};
+    for (const c of colonias) veces[c.nombre] = (veces[c.nombre] || 0) + 1;
+    for (const c of colonias) if (veces[c.nombre] > 1 && c.cp) c.nombre = `${c.nombre} (CP ${c.cp})`;
+    const veces2 = {};
+    for (const c of colonias) veces2[c.nombre] = (veces2[c.nombre] || 0) + 1;
+    for (const c of colonias) if (veces2[c.nombre] > 1) c.nombre = `${c.nombre} [${c.id}]`;
+    return colonias;
   }
 
   /* ---------- Filtros ---------- */
@@ -132,6 +155,12 @@
     return filas;
   }
 
+  // Cambio relativo del periodo actual contra el anterior. Sin variación si el anterior es 0.
+  function variacionPeriodo(actual, anterior) {
+    if (!anterior) return null;
+    return Math.round(((actual - anterior) / anterior) * 1000) / 10;
+  }
+
   // Total por tipo de toda la ciudad (incluye los tipos sin coordenadas, como FRA).
   function totalesPorTipo(reportes) {
     return Object.entries(contarPorTipo(reportes))
@@ -149,6 +178,19 @@
     return filas.sort((a, b) => b.total - a.total || porNombre(a.colonia, b.colonia));
   }
 
+  // RF-04.9: objeto JSON para E03 (agregados por colonia; celdas con menos de MIN_CELDA no se incluyen).
+  function agregadosJSON(reportes, colonias, desde, hasta, sintetico, fuente) {
+    return {
+      periodo: { desde, hasta },
+      sinteticos: !!sintetico,
+      fuente,
+      leyenda: LEYENDA,
+      minimo_por_celda: MIN_CELDA,
+      generado: new Date().toISOString(),
+      colonias: agregadosPorColonia(reportes, colonias),
+    };
+  }
+
   // RF-04.8: texto CSV con periodo, muestra, leyenda y el conteo por colonia y tipo.
   function aCSV(filas, desde, hasta, muestra) {
     const esc = (v) => {
@@ -163,14 +205,14 @@
       ["Colonia", "Tipo", "Total"],
       ...filas.map((f) => [f.colonia, f.tipo, f.total]),
     ];
-    return "﻿" + lineas.map((l) => l.map(esc).join(",")).join("\r\n") + "\r\n";
+    return "\uFEFF" + lineas.map((l) => l.map(esc).join(",")).join("\r\n") + "\r\n";
   }
 
   const api = {
     MIN_CELDA, TIPO_EXCLUIDO, LEYENDA,
     puntoEnPoligono, coloniaDe, coloniasDeGeoJSON, filtrarPublicables,
-    conteoPorColoniaTipo, topColonias, tendenciaMensual, totalesPorTipo,
-    agregadosPorColonia, aCSV,
+    conteoPorColoniaTipo, topColonias, tendenciaMensual, variacionPeriodo, totalesPorTipo,
+    agregadosPorColonia, agregadosJSON, aCSV,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else raiz.Calculos = api;

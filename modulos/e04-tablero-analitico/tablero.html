@@ -15,11 +15,13 @@
   <header>
     <h1>Incidencia por colonia</h1>
     <form id="filtros">
+      
       <label>Desde <input type="date" id="desde" required></label>
       <label>Hasta <input type="date" id="hasta" required></label>
       <label>Tipo <select id="tipo">
           <option value="">Todos</option>
         </select></label>
+      <span id="muestra">Muestra: n = 0 reportes</span>
       <button type="submit">Aplicar</button>
       <button type="button" id="csv">Exportar CSV</button>
     </form>
@@ -27,21 +29,30 @@
   
   <p id="error" hidden></p>
   <p id="vacio" hidden>No hay datos para esta combinación de periodo y tipo.</p>
+
+  <div id="resumen">
+    <div class="kpi"><span class="kpi-titulo">Total de reportes</span><strong id="kTotal">0</strong></div>
+    <div class="kpi"><span class="kpi-titulo">Colonia con más incidentes</span><strong id="kColonia">—</strong></div>
+    <div class="kpi"><span class="kpi-titulo">Variación vs. periodo anterior</span><strong id="kVariacion">—</strong></div>
+  </div>
   
   <main>
     <section>
       <h2>Colonias con más reportes</h2>
       <div class="grafica"><canvas id="gTop"></canvas></div>
+      <p class="pie"></p>
     </section>
     
     <section>
       <h2>Reportes por mes</h2>
       <div class="grafica"><canvas id="gTendencia"></canvas></div>
+      <p class="pie"></p>
     </section>
     
     <section>
       <h2>Reportes por tipo</h2>
       <div class="grafica"><canvas id="gTipo"></canvas></div>
+      <p class="pie"></p>
     </section>
     
     <section>
@@ -56,6 +67,7 @@
         </thead>
         <tbody></tbody>
       </table>
+      <p class="pie"></p>
     </section>
   </main>
   

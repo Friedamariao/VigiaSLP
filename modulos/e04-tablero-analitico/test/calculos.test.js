@@ -2,6 +2,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const C = require("../js/calculos.js");
+const fs = require("fs");
+const path = require("path");
 
 // Dos colonias cuadradas: A en lon 0..1 y B en lon 1..2 (lat 0..1)
 const A = { id: 1, nombre: "A", poligono: [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]] };
@@ -107,10 +109,52 @@ test("el CSV trae periodo, muestra, leyenda y los mismos valores que el conteo",
 });
 
 test("con los datos de demostración, PROV-08 y PROV-21 encabezan el Top", () => {
-  const fs = require("fs"), path = require("path");
   const demo = JSON.parse(fs.readFileSync(path.join(__dirname, "../datos/reportes_demo.json"), "utf8"));
   const colonias = C.coloniasDeGeoJSON(JSON.parse(fs.readFileSync(path.join(__dirname, "../datos/colonias_provisionales.geojson"), "utf8")));
   const rs = C.filtrarPublicables(demo.reportes.datos, "2026-06-01", "2026-12-31");
   const top = C.topColonias(rs, colonias);
   assert.deepEqual(top.slice(0, 2).map((c) => c.colonia), ["PROV-08", "PROV-21"]);
+});
+
+test("variación contra el periodo anterior: positiva, negativa y no definida", () => {
+  assert.equal(C.variacionPeriodo(12, 10), 20);
+  assert.equal(C.variacionPeriodo(5, 10), -50);
+  assert.equal(C.variacionPeriodo(7, 0), null);
+});
+
+test("colonias de E05: el id sale de 'clave', los nombres repetidos se distinguen y los huecos no cuentan", () => {
+  const cuadro = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+  const gj = {
+    features: [
+      { properties: { clave: "K-1", nombre: "CENTRO", codigo_postal: "78000" }, geometry: { coordinates: [cuadro(0, 0, 10, 10), cuadro(4, 4, 6, 6)] } },
+      { properties: { clave: "K-2", nombre: "CENTRO", codigo_postal: "78100" }, geometry: { coordinates: [cuadro(20, 0, 30, 10)] } },
+      { properties: { clave: "K-3", nombre: "UNICA", codigo_postal: null }, geometry: { coordinates: [cuadro(40, 0, 50, 10)] } },
+    ]
+  };
+  const cs = C.coloniasDeGeoJSON(gj);
+  assert.deepEqual(cs.map((c) => c.id), ["K-1", "K-2", "K-3"]);
+  assert.deepEqual(cs.map((c) => c.nombre), ["CENTRO (CP 78000)", "CENTRO (CP 78100)", "UNICA"]);
+  assert.equal(C.coloniaDe(2, 2, cs).id, "K-1");          // dentro de la colonia
+  assert.equal(C.coloniaDe(5, 5, cs), null);              // dentro del hueco
+  assert.equal(C.coloniaDe(5, 25, cs).id, "K-2");         // lat 5, lon 25
+});
+
+test("con los polígonos reales de E05, un punto del centro de San Luis cae en una colonia", () => {
+  const gj = JSON.parse(fs.readFileSync(path.join(__dirname, "../datos/colonias_e05.geojson"), "utf8"));
+  const cs = C.coloniasDeGeoJSON(gj);
+  assert.equal(cs.length, 647);
+  assert.ok(new Set(cs.map((c) => c.id)).size === 647);
+  assert.ok(C.coloniaDe(22.1517, -100.9760, cs));         // Centro Histórico, aprox.
+});
+
+test("agregadosJSON incluye periodo, bandera de sintéticos y respeta el mínimo de 3", () => {
+  const colonias = [{ id: "A", nombre: "Uno", poligono: [[0, 0], [0, 10], [10, 10], [10, 0]] }];
+  const r = (id) => ({ id, lat: 5, lon: 5, tipo: "ROB", estado: "verificado", fecha: "2026-11-10" });
+  const j = C.agregadosJSON([r(1), r(2), r(3)], colonias, "2026-06-01", "2026-12-01", true, "demo");
+  assert.equal(j.sinteticos, true);
+  assert.deepEqual(j.periodo, { desde: "2026-06-01", hasta: "2026-12-01" });
+  assert.equal(j.colonias.length, 1);
+  assert.equal(j.colonias[0].total, 3);
+  const k = C.agregadosJSON([r(1), r(2)], colonias, "2026-06-01", "2026-12-01", false, "api");
+  assert.equal(k.colonias.length, 0);
 });
