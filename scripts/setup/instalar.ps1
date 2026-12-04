@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Instalador automático de VigíaSLP (Sistema Integrado E01+E02+E04+E05+E06+E07+E08+E09).
 .DESCRIPTION
@@ -24,6 +24,11 @@ $RepoRoot = Get-VigiaslpRepoRoot
 $BotDir   = Join-Path $RepoRoot "modulos\e06-bot-reporte"
 $DefaultAdminPass = "VigiaSLP_Admin_2026!"
 $DefaultModPass   = "VigiaSLP_Mod_2026!"
+
+# Desbloquear scripts descargados como ZIP desde internet (Zone.Identifier) en futuras ejecuciones
+Get-ChildItem -Path $RepoRoot -Include "*.bat","*.ps1" -Recurse -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -notmatch "\\(\.venv|node_modules|vendor)\\" } |
+    Unblock-File -ErrorAction SilentlyContinue
 
 Write-Banner "VigíaSLP — Instalador Automático del Sistema Integrado" "Módulos E01 · E02 · E04 · E05 · E06 + E07 · E08 · E09"
 
@@ -89,8 +94,15 @@ function Invoke-MySqlQuery {
     $mysqlArgs = @("--host=127.0.0.1", "--port=3306", "--user=$MySqlUser", "--default-character-set=utf8mb4", "-N", "-B")
     if ($Pass) { $mysqlArgs += "--password=$Pass" }
     $mysqlArgs += @("-e", $Query)
-    $out = & $mysqlExe @mysqlArgs 2>&1
-    return @{ Code = $LASTEXITCODE; Output = ($out -join "`n") }
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $out = & $mysqlExe @mysqlArgs 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevEAP
+    }
+    return @{ Code = $code; Output = ($out -join "`n") }
 }
 
 $cfgPath = Join-Path $webDest "config.local.php"
@@ -180,7 +192,25 @@ if ($tablasPresentes -ge 5 -and -not $ResetDB) {
 
 if ($ejecutarSql) {
     Write-Host "  Preparando base de datos limpia 'vigiaslp'..." -ForegroundColor Gray
-    $prep = Invoke-MySqlQuery -Query "DROP DATABASE IF EXISTS vigiaslp; CREATE DATABASE vigiaslp CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" -Pass $MySqlPass
+    $prepSql = @(
+        "CREATE DATABASE IF NOT EXISTS vigiaslp CHARACTER SET utf8mb4;",
+        "USE vigiaslp;",
+        "SET FOREIGN_KEY_CHECKS=0;",
+        "DROP TABLE IF EXISTS incidencia_sesnsp;",
+        "DROP TABLE IF EXISTS equivalencia_sesnsp;",
+        "DROP TABLE IF EXISTS bitacora_carga;",
+        "DROP TABLE IF EXISTS limite_municipal;",
+        "DROP TABLE IF EXISTS auditoria_moderacion;",
+        "DROP TABLE IF EXISTS reporte;",
+        "DROP TABLE IF EXISTS colonia;",
+        "DROP TABLE IF EXISTS ageb;",
+        "DROP TABLE IF EXISTS fuente_datos;",
+        "DROP TABLE IF EXISTS limite_tasa;",
+        "DROP TABLE IF EXISTS usuario;",
+        "DROP TABLE IF EXISTS tipo_delito;",
+        "SET FOREIGN_KEY_CHECKS=1;"
+    ) -join " "
+    $prep = Invoke-MySqlQuery -Query $prepSql -Pass $MySqlPass
     if ($prep.Code -ne 0) { throw "Error preparando base de datos: $($prep.Output)" }
 
     $sqlScripts = @(
@@ -229,9 +259,17 @@ function Ensure-VigiaslpUser {
         return
     }
     $crearScript = Join-Path $webDest "database\crear_usuario.php"
-    $res = ($Password | & $phpExe $crearScript $User $Rol 2>&1) -join " "
-    if ($LASTEXITCODE -ne 0) {
-        throw "No se pudo crear la cuenta '$User': $res"
+    $tmpPass = Join-Path $env:TEMP ("vigiaslp_u_" + [guid]::NewGuid().ToString("N") + ".tmp")
+    $tmpErr  = Join-Path $env:TEMP ("vigiaslp_e_" + [guid]::NewGuid().ToString("N") + ".tmp")
+    try {
+        Write-Utf8NoBom -Path $tmpPass -Content ($Password + "`n")
+        $proc = Start-Process -FilePath $phpExe -ArgumentList "`"$crearScript`"", $User, $Rol -RedirectStandardInput $tmpPass -RedirectStandardError $tmpErr -NoNewWindow -Wait -PassThru
+        if ($proc.ExitCode -ne 0) {
+            $errMsg = if (Test-Path $tmpErr) { Get-Content -Path $tmpErr -Raw -ErrorAction SilentlyContinue } else { "Código $($proc.ExitCode)" }
+            throw "No se pudo crear la cuenta '$User': $errMsg"
+        }
+    } finally {
+        Remove-Item -Path $tmpPass, $tmpErr -Force -ErrorAction SilentlyContinue
     }
     Write-Ok "Cuenta '$User' ($Rol) creada."
 }

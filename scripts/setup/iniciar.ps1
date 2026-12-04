@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Arranque diario en un clic de VigíaSLP (Apache + MySQL + Navegador + Bot Telegram E06+E07).
 #>

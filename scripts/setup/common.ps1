@@ -1,6 +1,10 @@
-# VigíaSLP — Utilidades compartidas de instalación y operación (Windows PowerShell 5.1+)
+﻿# VigíaSLP — Utilidades compartidas de instalación y operación (Windows PowerShell 5.1+)
 
 Set-StrictMode -Version Latest
+# Evitar que PowerShell 5.1 bajo chcp 65001 inyecte BOM UTF-8 al hacer pipe hacia ejecutables nativos (php/mysql/python)
+$script:Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$OutputEncoding = $script:Utf8NoBom
+try { [Console]::OutputEncoding = $script:Utf8NoBom } catch {}
 
 function Get-VigiaslpRepoRoot {
     return (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -197,9 +201,40 @@ function Start-XamppServices {
             throw "No se encontró mysqld.exe en $mysqld"
         }
         $argsList = @("--defaults-file=`"$myIni`"", "--standalone")
-        Start-Process -FilePath $mysqld -ArgumentList $argsList -WorkingDirectory (Join-Path $XamppDir "mysql\bin") -WindowStyle Hidden
-        if (-not (Wait-TcpPort -Port 3306 -MaxSeconds 25)) {
-            throw "MySQL no respondió en el puerto 3306 tras 25 s. Ábrelo desde el Panel de Control de XAMPP para revisar si el puerto está ocupado."
+        $mProc = Start-Process -FilePath $mysqld -ArgumentList $argsList -WorkingDirectory $XamppDir -WindowStyle Hidden -PassThru
+        $mysqlAdmin = Join-Path $XamppDir "mysql\bin\mysqladmin.exe"
+        $deadline = (Get-Date).AddSeconds(25)
+        $ready = $false
+        while ((Get-Date) -lt $deadline) {
+            if ($mProc.HasExited) { break }
+            if (Test-TcpPort -Port 3306 -TimeoutMs 500) {
+                if (Test-Path $mysqlAdmin) {
+                    $prevEAP = $ErrorActionPreference
+                    $ErrorActionPreference = "Continue"
+                    $pingOut = (& $mysqlAdmin --host=127.0.0.1 --port=3306 --user=root ping 2>&1) -join " "
+                    $pingCode = $LASTEXITCODE
+                    $ErrorActionPreference = $prevEAP
+                    # 'alive' o 'Access denied' confirman que el handshake SQL ya está 100% listo
+                    if ($pingCode -eq 0 -or $pingOut -match "alive|Access denied") {
+                        Start-Sleep -Milliseconds 1200
+                        $ready = $true
+                        break
+                    }
+                } else {
+                    Start-Sleep -Milliseconds 1000
+                    $ready = $true
+                    break
+                }
+            }
+            Start-Sleep -Milliseconds 400
+        }
+        if (-not $ready) {
+            $errLog = Join-Path $XamppDir "mysql\data\mysql_error.log"
+            $tail = ""
+            if (Test-Path $errLog) {
+                $tail = (Get-Content -Path $errLog -Tail 8 -ErrorAction SilentlyContinue) -join "`n"
+            }
+            throw "MySQL no pudo iniciar en el puerto 3306. Últimas líneas de mysql_error.log:`n$tail"
         }
         Write-Ok "MySQL/MariaDB iniciado correctamente."
     }
@@ -213,9 +248,16 @@ function Start-XamppServices {
         if (-not (Test-Path $httpd)) {
             throw "No se encontró httpd.exe en $httpd"
         }
-        Start-Process -FilePath $httpd -WorkingDirectory (Join-Path $XamppDir "apache") -WindowStyle Hidden
-        if (-not (Wait-TcpPort -Port 80 -MaxSeconds 20)) {
-            throw "Apache no respondió en el puerto 80 tras 20 s. Revisa en el Panel de Control de XAMPP si otra aplicación ocupa el puerto 80."
+        $aProc = Start-Process -FilePath $httpd -WorkingDirectory $XamppDir -WindowStyle Hidden -PassThru
+        $deadline = (Get-Date).AddSeconds(20)
+        $aReady = $false
+        while ((Get-Date) -lt $deadline) {
+            if (Test-TcpPort -Port 80) { $aReady = $true; break }
+            if ($aProc.HasExited) { break }
+            Start-Sleep -Milliseconds 400
+        }
+        if (-not $aReady) {
+            throw "Apache no respondió en el puerto 80. Revisa en el Panel de Control de XAMPP si otra aplicación ocupa el puerto 80."
         }
         Write-Ok "Apache iniciado correctamente."
     }

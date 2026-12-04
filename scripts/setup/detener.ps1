@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Apagado seguro en un clic de VigíaSLP (Bot Telegram + Apache + MySQL).
 #>
@@ -33,6 +33,7 @@ if ($apacheProcs) {
 Write-Step 3 3 "Deteniendo MySQL/MariaDB de forma segura..."
 $mysqlProcs = Get-Process -Name "mysqld" -ErrorAction SilentlyContinue
 if ($mysqlProcs) {
+    $gracefulOk = $false
     if ($xampp) {
         $mysqlAdmin = Join-Path $xampp "mysql\bin\mysqladmin.exe"
         $cfgPath    = Join-Path $xampp "htdocs\vigiaslp\config.local.php"
@@ -41,15 +42,26 @@ if ($mysqlProcs) {
             $admArgs = @("--host=127.0.0.1", "--port=3306", "--user=root")
             if ($dbPass) { $admArgs += "--password=$dbPass" }
             $admArgs += "shutdown"
+            Write-Host "  Enviando señal de cierre limpio (mysqladmin shutdown)..." -ForegroundColor Gray
             & $mysqlAdmin @admArgs 2>$null | Out-Null
-            Start-Sleep -Seconds 2
+            if ($LASTEXITCODE -eq 0) {
+                $deadline = (Get-Date).AddSeconds(30)
+                while ((Get-Date) -lt $deadline) {
+                    if (-not (Get-Process -Name "mysqld" -ErrorAction SilentlyContinue)) {
+                        $gracefulOk = $true
+                        break
+                    }
+                    Start-Sleep -Milliseconds 500
+                }
+            }
         }
     }
-    $stillRunning = Get-Process -Name "mysqld" -ErrorAction SilentlyContinue
-    if ($stillRunning) {
-        $stillRunning | Stop-Process -Force -ErrorAction SilentlyContinue
+    if ($gracefulOk) {
+        Write-Ok "MySQL/MariaDB detenido limpiamente (InnoDB sincronizado)."
+    } else {
+        Write-Warn "MySQL/MariaDB no pudo apagarse con mysqladmin (evitando cierre forzado para proteger InnoDB)."
+        Write-Host "  Detén MySQL desde el Panel de Control de XAMPP si deseas cerrarlo por completo." -ForegroundColor Gray
     }
-    Write-Ok "MySQL/MariaDB detenido."
 } else {
     Write-Ok "MySQL/MariaDB ya estaba detenido."
 }
