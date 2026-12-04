@@ -1,0 +1,29 @@
+VigíaSLP — Portal Web Ciudadano (Equipo E02)
+Cómo ejecutar la página
+
+OPCIÓN 1 — Proyecto completo con Docker (recomendado)
+1. Entra a la carpeta vigiaslp-portal-local.
+2. Requisito: Docker Desktop (o Docker Engine + Compose v2).
+3. Ejecuta:  docker compose up --build
+4. Abre el portal en:  http://localhost:8080
+   La API (Swagger) queda en:  http://localhost:8000/docs
+   Cuenta de administrador local:  admin_local / cambiar-admin-local
+5. Para empezar desde cero (borra la base de datos local):
+   docker compose down -v
+
+Para cambiar puertos, contraseñas o la clave JWT:
+copia .env.example a .env y edítalo. Nunca subas el archivo .env.
+
+OPCIÓN 2 — Solo la página (archivo único)
+Abre el archivo Vig_aSLP_E02_-_Portal_React__1___1.html en el navegador.
+Es la versión de diseño del portal en un solo archivo (React sin compilación).
+
+PRUEBAS DEL PORTAL (requiere Node.js 22+)
+  cd portal
+  npm test
+
+NOTAS
+- El portal trabaja con la API real (E01); el mapa es provisional
+  hasta que el Equipo 3 entregue su componente.
+- El archivo ISW2_E02_Alcance_Minimo.docx declara el alcance
+  mínimo del Equipo 02: qué sí entrega y qué depende de otros equipos.
