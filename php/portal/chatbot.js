@@ -4,7 +4,17 @@
  */
 
 export const TELEGRAM_BOT_USERNAME = 'Vigia_Reporter_bot';
-export const TELEGRAM_BOT_URL = `https://t.me/${TELEGRAM_BOT_USERNAME}`;
+export const TELEGRAM_WEB_URL = `https://web.telegram.org/k/#@${TELEGRAM_BOT_USERNAME}`;
+export const TELEGRAM_APP_URL = `https://t.me/${TELEGRAM_BOT_USERNAME}`;
+export const TELEGRAM_BOT_URL = TELEGRAM_WEB_URL;
+
+function urlTelegram(accion = '') {
+  const esMovil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (esMovil) {
+    return accion ? `${TELEGRAM_APP_URL}?start=${encodeURIComponent(accion)}` : TELEGRAM_APP_URL;
+  }
+  return TELEGRAM_WEB_URL;
+}
 
 const REGLAS_CLASIFICADOR = {
   RTR: { nombre: 'Robo a transeúnte', publicable: true, kw: { transeunte: 4, asalto: 3, asaltaron: 4, peaton: 3, caminando: 2, cartera: 3, celular: 3, mochila: 2, arrebataron: 3, navaja: 3, pistola: 2, bolso: 2 } },
@@ -107,7 +117,8 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
         'Utiliza los comandos rápidos inferiores (/reportar, /mireporte, /delitos, /novedades, /alertas, /ayuda) o describe un incidente para clasificarlo.',
         'bot',
         [
-          { texto: 'Abrir en Telegram ↗', href: TELEGRAM_BOT_URL },
+          { texto: 'Telegram Web ↗', href: TELEGRAM_WEB_URL },
+          { texto: 'App Telegram ↗', href: TELEGRAM_APP_URL },
           { texto: 'Ir al Tablero E04', onClick: () => { alIrATablero(); cerrar(); } },
         ]
       );
@@ -143,7 +154,7 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
         '- /novedades — Reportes validados recientes en SLP Centro (E07)\n' +
         '- /alertas — Configurar alertas por zona en Telegram (250/500/1000 m)',
         'bot',
-        [{ texto: 'Abrir bot en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=ayuda` }]
+        [{ texto: 'Abrir bot en Telegram ↗', href: urlTelegram('ayuda') }]
       );
       return;
     }
@@ -201,7 +212,7 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
           `Novedades recientes (Centro SLP · radio 2000 m):\nTotal validados: ${total}\n\n${detalle}\n\nNota: Reportes ciudadanos colaborativos; no constituyen cifras oficiales.`,
           'bot',
           [
-            { texto: 'Configurar zona en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=alertas` },
+            { texto: 'Configurar zona en Telegram ↗', href: urlTelegram('alertas') },
             { texto: 'Ir al Tablero E04', onClick: () => { alIrATablero(); cerrar(); } },
           ]
         );
@@ -217,7 +228,7 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
         'Para recibir notificaciones automáticas en Telegram cuando ocurran incidentes dentro de 250 m, 500 m o 1000 m de tu ubicación o colonia, activa tu suscripción directamente en el Bot Unificado:',
         'bot',
         [
-          { texto: 'Activar /alertas en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=alertas` },
+          { texto: 'Activar /alertas en Telegram ↗', href: urlTelegram('alertas') },
           { texto: 'Consultar /novedades aquí', onClick: () => procesarEntrada('/novedades') },
         ]
       );
@@ -231,7 +242,7 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
         'bot',
         [
           { texto: 'Abrir asistente web', onClick: () => { alIrAReportar(); cerrar(); } },
-          { texto: 'Reportar en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=reportar` },
+          { texto: 'Reportar en Telegram ↗', href: urlTelegram('reportar') },
         ]
       );
       return;
@@ -247,7 +258,7 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
         '- 800 911 2000 — Línea Nacional contra la Violencia\n' +
         '- 444 814 1400 — IMES San Luis Potosí',
         'bot',
-        [{ texto: 'Canalización en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=reportar` }]
+        [{ texto: 'Canalización en Telegram ↗', href: urlTelegram('reportar') }]
       );
       return;
     }
@@ -257,7 +268,7 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
       'bot',
       [
         { texto: `Registrar ${clas.clave} en portal`, onClick: () => { alIrAReportar(clas.clave, texto); cerrar(); } },
-        { texto: 'Continuar en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=reportar` },
+        { texto: 'Continuar en Telegram ↗', href: urlTelegram('reportar') },
       ]
     );
   }
