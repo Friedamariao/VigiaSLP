@@ -3,35 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VigíaSLP · Portal Web Ciudadano Integrado</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f3a5f'/%3E%3Cpath d='M16 6l8 4v6c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10v-6l8-4z' fill='%23fff'/%3E%3C/svg%3E">
+  <title>VigíaSLP — Plataforma de Inteligencia Ciudadana</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c10'/%3E%3Cpath d='M16 6l8 3.5v6c0 4.8-3.3 8.5-8 10.2-4.7-1.7-8-5.4-8-10.2v-6L16 6z' fill='none' stroke='%23f8fafc' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="portal/styles.css">
 </head>
 <body>
-  <!-- Barra permanente de emergencias (RF-02.14) -->
+  <!-- Barra institucional permanente 911/089 (RF-02.14) -->
   <div class="barra-emergencias" role="banner">
-    <span>🚨 <strong>Emergencias: 911</strong> · <strong>Denuncia anónima: 089</strong> · Esta plataforma ciudadana no sustituye la denuncia formal ante autoridades.</span>
+    <span class="dot-pulso" aria-hidden="true"></span>
+    <span>Emergencias: <strong>911</strong> · Denuncia anónima: <strong>089</strong> · Plataforma ciudadana colaborativa; no sustituye una denuncia formal ante autoridades.</span>
   </div>
 
   <!-- Navegación principal -->
   <header class="topbar">
     <div class="topbar-inner">
       <a href="#inicio" class="marca" data-vista="inicio">
-        <span class="marca-escudo" aria-hidden="true">🛡️</span>
+        <span class="marca-escudo" aria-hidden="true">
+          <svg class="ico ico-lg" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.6-3 8.5-7 10-4-1.5-7-5.4-7-10V6l7-3z"/></svg>
+        </span>
         <span>
-          <strong>VigíaSLP</strong>
-          <small>Portal Ciudadano · SLP Capital</small>
+          <strong>VIGÍASLP</strong>
+          <small>San Luis Potosí · Inteligencia Ciudadana</small>
         </span>
       </a>
 
       <nav class="nav-principal" aria-label="Navegación principal">
         <button type="button" class="nav-btn activo" data-vista="inicio">Inicio</button>
-        <button type="button" class="nav-btn" data-vista="reportar">Reportar (E02)</button>
+        <button type="button" class="nav-btn" data-vista="reportar">Reportar</button>
         <button type="button" class="nav-btn" data-vista="consultar">Consultar Folio</button>
-        <button type="button" class="nav-btn" data-vista="tablero">Tablero Analítico (E04)</button>
-        <button type="button" class="nav-btn" data-vista="oficiales">Datos Oficiales (E05)</button>
-        <a class="nav-link" href="moderacion/" title="Panel de Moderación E08">Moderación (E08) ↗</a>
-        <button type="button" class="nav-bot-btn" id="btn-abrir-chatbot-nav">✈️ Bot E06+E07</button>
+        <button type="button" class="nav-btn" data-vista="tablero">Tablero Analítico</button>
+        <button type="button" class="nav-btn" data-vista="oficiales">Datos Oficiales</button>
+        <button type="button" class="nav-btn" data-vista="moderacion">Moderación</button>
+        <button type="button" class="nav-bot-btn" id="btn-abrir-chatbot-nav">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Asistente Telegram
+        </button>
       </nav>
     </div>
   </header>
@@ -43,47 +49,62 @@
     <section id="vista-inicio" class="vista activa" aria-labelledby="titulo-inicio">
       <div class="hero">
         <div class="hero-texto">
-          <span class="pill-estado" id="estado-api-badge">Conectando con API central E01…</span>
-          <h1 id="titulo-inicio">Plataforma ciudadana de mapeo y análisis delictivo en San Luis Potosí</h1>
+          <span class="eyebrow" id="estado-api-badge">
+            <span class="dot-estado" id="estado-api-dot" aria-hidden="true"></span>
+            <span id="estado-api-texto">Conectando con API central…</span>
+          </span>
+          <h1 id="titulo-inicio">Mapeo delictivo y análisis territorial para San Luis Potosí</h1>
           <p>
-            Reporta incidentes de manera rápida y anónima, consulta el estado de moderación de tu folio,
-            explora el <strong>Tablero Analítico (E04)</strong> con cartografía real (E05) o interactúa
-            directamente con nuestro <strong>Bot de Telegram unificado (E06 + E07)</strong>.
+            Registra incidentes de forma anónima, consulta el ciclo de moderación de cada folio,
+            analiza la incidencia por colonia en el <strong>Tablero Analítico (E04)</strong> con cartografía
+            real (E05) o conecta directamente con el <strong>Bot Unificado de Telegram (E06 + E07)</strong>.
           </p>
           <div class="hero-acciones">
-            <button type="button" class="btn btn-primario" data-vista="reportar">📝 Crear reporte ciudadano</button>
-            <button type="button" class="btn btn-secundario" data-vista="tablero">📊 Abrir Tablero Analítico (E04)</button>
-            <button type="button" class="btn btn-telegram" id="btn-abrir-chatbot-hero">✈️ Abrir Chatbot E06+E07</button>
+            <button type="button" class="btn btn-primario" data-vista="reportar">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              Registrar reporte
+            </button>
+            <button type="button" class="btn btn-secundario" data-vista="tablero">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
+              Tablero Analítico E04
+            </button>
+            <button type="button" class="btn btn-telegram" id="btn-abrir-chatbot-hero">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+              Asistente E06 + E07
+            </button>
           </div>
         </div>
         <div class="hero-privacidad">
-          <h3>🔒 Compromiso de privacidad</h3>
+          <h3 class="hero-privacidad-titulo">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Protocolo de privacidad y gobernanza
+          </h3>
           <ul>
-            <li>Los reportes públicos redondean coordenadas a ~110 m y nunca exponen la descripción.</li>
-            <li>Casos de <strong>Violencia Familiar o Sexual (VFS)</strong> se canalizan de forma confidencial al 911/089 y no se publican en el mapa.</li>
-            <li>Las estadísticas oficiales del SESNSP (E05) se mantienen separadas de los reportes ciudadanos.</li>
+            <li>Las coordenadas públicas se redondean a una precisión aproximada de 110 m y las descripciones nunca se exponen públicamente.</li>
+            <li>Los incidentes de <strong>Violencia Familiar o Sexual (VFS)</strong> se canalizan de forma confidencial al 911/089 sin publicación en mapa.</li>
+            <li>Las series históricas oficiales del SESNSP (E05) permanecen aisladas de los reportes ciudadanos colaborativos.</li>
           </ul>
         </div>
       </div>
 
-      <div class="kpi-grid" aria-label="Resumen del sistema integrado">
+      <div class="kpi-grid" aria-label="Indicadores generales del sistema">
         <article class="kpi-card">
-          <span class="kpi-label">Reportes públicos validados (E01/E08)</span>
+          <span class="kpi-label">Reportes públicos validados</span>
           <strong class="kpi-valor" id="kpi-validados">—</strong>
-          <small>Publicados tras revisión de moderación</small>
+          <small>Aprobados mediante flujo de moderación E08</small>
         </article>
         <article class="kpi-card">
-          <span class="kpi-label">Cartografía real cargada (E05)</span>
-          <strong class="kpi-valor" id="kpi-colonias">647 colonias · 310 AGEB</strong>
-          <small>EPSG:4326 · Municipio 24028 SLP</small>
+          <span class="kpi-label">Cartografía territorial E05</span>
+          <strong class="kpi-valor" id="kpi-colonias">647 · 310</strong>
+          <small>Colonias y AGEB reales · Municipio 24028 SLP</small>
         </article>
         <article class="kpi-card">
-          <span class="kpi-label">Histórico oficial SESNSP (2015–2025)</span>
+          <span class="kpi-label">Histórico SESNSP 2015–2025</span>
           <strong class="kpi-valor" id="kpi-sesnsp">—</strong>
-          <small>Incidencia municipal acumulada (E05)</small>
+          <small>Incidencia oficial municipal acumulada</small>
         </article>
         <article class="kpi-card">
-          <span class="kpi-label">Bot Telegram Unificado (E06 + E07)</span>
+          <span class="kpi-label">Canal Telegram E06 + E07</span>
           <strong class="kpi-valor">@Vigia_Reporter_bot</strong>
           <small><a href="https://t.me/Vigia_Reporter_bot" target="_blank" rel="noopener noreferrer">Abrir en Telegram ↗</a></small>
         </article>
@@ -91,24 +112,51 @@
 
       <div class="modulos-grid">
         <article class="modulo-card">
-          <h2>📝 Asistente de Reporte (E02)</h2>
-          <p>Flujo guiado en 4 pasos con validación en tiempo real, geocodificación inversa con colonias reales de SLP y protocolo ético VFS.</p>
-          <button type="button" class="btn btn-outline" data-vista="reportar">Ir al formulario</button>
+          <div>
+            <div class="modulo-kicker">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Módulo E02 · Captura Ciudadana
+            </div>
+            <h2>Asistente de Reporte en Cuatro Pasos</h2>
+            <p>Validación territorial en tiempo real, geocodificación inversa con polígonos reales de SLP y protocolo ético confidencial VFS.</p>
+          </div>
+          <div><button type="button" class="btn btn-outline btn-sm" data-vista="reportar">Abrir asistente</button></div>
         </article>
+
         <article class="modulo-card">
-          <h2>🔎 Seguimiento por Folio (E02 + E08)</h2>
-          <p>Consulta al instante si tu folio (<code>VS-…</code>, <code>VSLP-TG-…</code> o <code>E08-DEMO-…</code>) está Recibido, En revisión o Validado.</p>
-          <button type="button" class="btn btn-outline" data-vista="consultar">Consultar folio</button>
+          <div>
+            <div class="modulo-kicker">
+              <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Módulos E02 + E08 · Trazabilidad
+            </div>
+            <h2>Seguimiento de Estado por Folio</h2>
+            <p>Consulta el estatus de moderación en tiempo real para folios <code>VS-…</code>, <code>VSLP-TG-…</code> y <code>E08-DEMO-…</code>.</p>
+          </div>
+          <div><button type="button" class="btn btn-outline btn-sm" data-vista="consultar">Consultar folio</button></div>
         </article>
+
         <article class="modulo-card">
-          <h2>📊 Tablero Analítico (E04)</h2>
-          <p>Visualiza Top colonias, tendencia mensual, distribución por tipo y matriz día × franja horaria directamente dentro del portal.</p>
-          <button type="button" class="btn btn-outline" data-vista="tablero">Ver tablero E04</button>
+          <div>
+            <div class="modulo-kicker">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg>
+              Módulo E04 · Inteligencia Territorial
+            </div>
+            <h2>Tablero Analítico por Colonia</h2>
+            <p>Visualiza concentración por colonia, tendencia mensual, distribución por delito, matriz día × horario y exportación CSV.</p>
+          </div>
+          <div><button type="button" class="btn btn-outline btn-sm" data-vista="tablero">Abrir tablero</button></div>
         </article>
+
         <article class="modulo-card">
-          <h2>🤖 Chatbot Integrado (E06 + E07)</h2>
-          <p>Usa el botón flotante inferior derecho para probar comandos, clasificar incidentes o continuar en Telegram con alertas por zona.</p>
-          <button type="button" class="btn btn-outline" id="btn-abrir-chatbot-card">Abrir chatbot</button>
+          <div>
+            <div class="modulo-kicker">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+              Módulos E06 + E07 · Asistencia y Alertas
+            </div>
+            <h2>Chatbot Web y Bot de Telegram</h2>
+            <p>Consulta el catálogo, clasifica incidentes en línea o activa alertas automáticas por radio geográfico en Telegram.</p>
+          </div>
+          <div><button type="button" class="btn btn-outline btn-sm" id="btn-abrir-chatbot-card">Abrir asistente</button></div>
         </article>
       </div>
     </section>
@@ -119,10 +167,11 @@
     <section id="vista-reportar" class="vista" hidden aria-labelledby="titulo-reportar">
       <div class="seccion-header">
         <div>
-          <h1 id="titulo-reportar">Reportar un incidente ciudadano (Módulo E02)</h1>
-          <p class="subtitulo">Completa los 4 pasos. El reporte se envía a la API central (E01) y entra a la cola de moderación (E08).</p>
+          <span class="seccion-kicker">Módulo E02 · Registro Ciudadano</span>
+          <h1 id="titulo-reportar">Nuevo reporte de incidente</h1>
+          <p class="subtitulo">Completa los 4 pasos. El registro se envía a la API central (E01) e ingresa a la cola de moderación (E08).</p>
         </div>
-        <button type="button" class="btn btn-outline" id="btn-reiniciar-wizard">Reiniciar asistente</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-reiniciar-wizard">Reiniciar formulario</button>
       </div>
 
       <ol class="pasos-barra" id="wizard-pasos" aria-label="Progreso del reporte">
@@ -134,45 +183,48 @@
 
       <div id="wizard-alerta" class="alerta alerta-error" hidden role="alert"></div>
 
-      <!-- Paso 1: Catálogo de delitos -->
+      <!-- Paso 1 -->
       <div class="card wizard-panel" id="panel-paso-1">
-        <h2>Paso 1 · Selecciona la categoría del incidente</h2>
-        <p class="ayuda-texto">Catálogo oficial de 12 tipos cargado en vivo desde <code>GET /api/v1/catalogos/tipos-delito</code>.</p>
+        <h2 style="margin:0 0 4px;font-size:16px;">Paso 1 · Categoría del incidente</h2>
+        <p class="ayuda-texto" style="margin:0;">Catálogo oficial de 12 categorías consultado desde <code>GET /api/v1/catalogos/tipos-delito</code>.</p>
         <div id="grid-delitos" class="delitos-grid"></div>
 
         <!-- Protocolo confidencial VFS (RF-02.10) -->
         <div id="panel-vfs" class="alerta alerta-vfs" hidden>
-          <h3>🛡️ Atención Prioritaria y Confidencial — Violencia Familiar o Sexual (VFS)</h3>
+          <h3>Protocolo de Atención Prioritaria y Confidencial — Violencia Familiar o Sexual (VFS)</h3>
           <p>
-            Por tu seguridad y privacidad, los casos de violencia familiar o sexual <strong>no se registran ni publican</strong>
-            en el mapa público ciudadano. Te recomendamos comunicarte de inmediato a las líneas oficiales especializadas:
+            Por seguridad y resguardo de la privacidad, los incidentes de violencia familiar o sexual <strong>no se registran ni publican</strong>
+            en el mapa ciudadano. Comunícate de inmediato a las líneas oficiales especializadas:
           </p>
           <ul>
-            <li><strong>911</strong> — Emergencias y auxilio policial inmediato (24/7)</li>
+            <li><strong>911</strong> — Emergencias y auxilio inmediato (24/7)</li>
             <li><strong>089</strong> — Denuncia Anónima Nacional</li>
             <li><strong>800 911 2000</strong> — Línea Nacional de Atención a la Violencia contra las Mujeres</li>
             <li><strong>444 814 1400</strong> — Instituto de las Mujeres del Estado de San Luis Potosí (IMES)</li>
           </ul>
-          <button type="button" class="btn btn-outline" id="btn-cambiar-desde-vfs">Elegir otra categoría</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-cambiar-desde-vfs">Seleccionar otra categoría</button>
         </div>
 
         <div class="wizard-nav">
           <span></span>
-          <button type="button" class="btn btn-primario" id="btn-p1-sig" disabled>Siguiente: Ubicación →</button>
+          <button type="button" class="btn btn-primario" id="btn-p1-sig" disabled>Continuar a ubicación</button>
         </div>
       </div>
 
-      <!-- Paso 2: Ubicación -->
+      <!-- Paso 2 -->
       <div class="card wizard-panel" id="panel-paso-2" hidden>
-        <h2>Paso 2 · Ubicación en San Luis Potosí capital</h2>
-        <p class="ayuda-texto">Comparte tu GPS, selecciona una zona de referencia o ajusta las coordenadas dentro del cuadrante municipal de SLP.</p>
+        <h2 style="margin:0 0 4px;font-size:16px;">Paso 2 · Ubicación en San Luis Potosí capital</h2>
+        <p class="ayuda-texto" style="margin:0 0 14px;">Comparte tu ubicación GPS, elige una zona de referencia o ajusta las coordenadas dentro del cuadrante municipal.</p>
 
         <div class="ubic-controles">
-          <button type="button" class="btn btn-secundario" id="btn-gps-web">📍 Usar mi ubicación actual (GPS)</button>
+          <button type="button" class="btn btn-secundario btn-sm" id="btn-gps-web">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Usar ubicación actual (GPS)
+          </button>
           <label class="campo-inline">
-            Colonia de referencia rápida:
+            Zona de referencia:
             <select id="sel-colonia-rapida">
-              <option value="">— Selecciona una zona de SLP —</option>
+              <option value="">Seleccionar zona de SLP</option>
               <option value="22.1515,-100.9763">Centro Histórico</option>
               <option value="22.1500,-100.9900">Tequisquiapan</option>
               <option value="22.1425,-101.0185">Lomas 1a Sección</option>
@@ -199,19 +251,19 @@
         </div>
 
         <div id="geo-inversa-box" class="geo-box">
-          <span>🗺️ <strong>Geocodificación real (E05):</strong> <span id="geo-inversa-texto">Validando punto…</span></span>
-          <button type="button" class="btn btn-sm" id="btn-verificar-geo">Verificar punto</button>
+          <span><strong>Geocodificación territorial (E05):</strong> <span id="geo-inversa-texto">Validando punto…</span></span>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-verificar-geo">Verificar punto</button>
         </div>
 
         <div class="wizard-nav">
-          <button type="button" class="btn btn-outline" id="btn-p2-ant">← Anterior</button>
-          <button type="button" class="btn btn-primario" id="btn-p2-sig">Siguiente: Detalles →</button>
+          <button type="button" class="btn btn-outline" id="btn-p2-ant">Anterior</button>
+          <button type="button" class="btn btn-primario" id="btn-p2-sig">Continuar a detalles</button>
         </div>
       </div>
 
-      <!-- Paso 3: Fecha, descripción, modalidad y evidencia -->
+      <!-- Paso 3 -->
       <div class="card wizard-panel" id="panel-paso-3" hidden>
-        <h2>Paso 3 · Fecha, descripción y modalidad</h2>
+        <h2 style="margin:0 0 12px;font-size:16px;">Paso 3 · Fecha, descripción y modalidad</h2>
         <div class="form-grid-2">
           <label class="campo">
             Fecha y hora del incidente (no futura)
@@ -220,83 +272,84 @@
           <div class="campo">
             Modalidad del reporte (RF-02.4)
             <div class="radio-grupo">
-              <label><input type="radio" name="modalidad" value="anonimo" checked> Anónimo (recomendado)</label>
+              <label><input type="radio" name="modalidad" value="anonimo" checked> Anónimo</label>
               <label><input type="radio" name="modalidad" value="identificado"> Identificado (correo)</label>
             </div>
           </div>
         </div>
 
         <label class="campo" id="wrap-correo" hidden>
-          Correo de contacto (no se publica)
+          Correo de contacto (uso interno, no se publica)
           <input type="email" id="inp-correo" placeholder="ciudadano@ejemplo.mx">
         </label>
 
         <label class="campo">
-          Descripción breve de lo ocurrido (20 a 500 caracteres; evita incluir nombres o datos personales)
-          <textarea id="inp-descripcion" rows="4" maxlength="500" placeholder="Ejemplo: Robo de celular a transeúnte cerca de la parada del camión en la avenida principal."></textarea>
+          Descripción breve de los hechos (20 a 500 caracteres; omitir nombres o datos personales)
+          <textarea id="inp-descripcion" rows="4" maxlength="500" placeholder="Ejemplo: Sustracción de teléfono celular a peatón en vía pública sobre avenida principal."></textarea>
           <small class="contador"><span id="desc-count">0</span> / 500 caracteres (mínimo 20)</small>
         </label>
 
         <label class="campo">
-          Evidencia fotográfica opcional (RF-02.5: máx. 2 imágenes JPG/PNG ≤ 5 MB)
+          Evidencia fotográfica opcional (RF-02.5: máximo 2 imágenes JPG/PNG de hasta 5 MB)
           <input type="file" id="inp-evidencia" accept="image/jpeg,image/png" multiple>
-          <small class="ayuda-inline">🔒 Nota de privacidad: no se envían fotos ni metadatos EXIF a la capa pública.</small>
+          <small class="ayuda-inline">Aviso de privacidad: ni las imágenes ni metadatos EXIF se publican en la capa pública.</small>
         </label>
 
         <div class="wizard-nav">
-          <button type="button" class="btn btn-outline" id="btn-p3-ant">← Anterior</button>
-          <button type="button" class="btn btn-primario" id="btn-p3-sig">Revisar resumen →</button>
+          <button type="button" class="btn btn-outline" id="btn-p3-ant">Anterior</button>
+          <button type="button" class="btn btn-primario" id="btn-p3-sig">Revisar resumen</button>
         </div>
       </div>
 
-      <!-- Paso 4: Confirmación y folio generado -->
+      <!-- Paso 4 -->
       <div class="card wizard-panel" id="panel-paso-4" hidden>
-        <h2>Paso 4 · Confirmar y enviar reporte</h2>
+        <h2 style="margin:0 0 8px;font-size:16px;">Paso 4 · Verificación y envío</h2>
         <dl class="resumen-lista" id="resumen-reporte"></dl>
 
         <label class="check-aviso">
           <input type="checkbox" id="chk-aviso" checked>
-          Entiendo que este reporte es ciudadano, no sustituye una denuncia formal (911/089) y pasará por moderación (E08) antes de publicarse.
+          Confirmo que este es un reporte ciudadano colaborativo, no sustituye una denuncia formal (911/089) y será revisado por moderación (E08) antes de su publicación.
         </label>
 
         <div class="wizard-nav">
-          <button type="button" class="btn btn-outline" id="btn-p4-ant">← Corregir</button>
-          <button type="button" class="btn btn-exito" id="btn-enviar-reporte">✅ Confirmar y enviar reporte</button>
+          <button type="button" class="btn btn-outline" id="btn-p4-ant">Corregir</button>
+          <button type="button" class="btn btn-exito" id="btn-enviar-reporte">Confirmar y enviar reporte</button>
         </div>
       </div>
 
       <!-- Resultado exitoso -->
       <div class="card wizard-panel exito-panel" id="panel-exito" hidden>
-        <h2>✅ ¡Reporte recibido correctamente!</h2>
-        <p>Tu reporte fue guardado en la API central y quedó en estado <strong>Recibido (pendiente de moderación E08)</strong>.</p>
+        <h2 style="margin:0 0 6px;font-size:20px;">Reporte registrado correctamente</h2>
+        <p class="subtitulo">El incidente quedó almacenado en la API central en estado <strong>Recibido (pendiente de moderación E08)</strong>.</p>
         <div class="folio-destacado">
           <span>Folio único de seguimiento</span>
           <strong id="folio-resultado">VS-0000000000</strong>
-          <button type="button" class="btn btn-sm" id="btn-copiar-folio">📋 Copiar folio</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-copiar-folio">Copiar folio</button>
         </div>
         <div class="hero-acciones">
-          <button type="button" class="btn btn-primario" id="btn-ir-consultar-folio">🔎 Consultar estado ahora</button>
-          <button type="button" class="btn btn-outline" id="btn-nuevo-reporte-despues">📝 Enviar otro reporte</button>
+          <button type="button" class="btn btn-primario" id="btn-ir-consultar-folio">Consultar estado</button>
+          <button type="button" class="btn btn-outline" id="btn-nuevo-reporte-despues">Registrar otro reporte</button>
         </div>
       </div>
     </section>
 
     <!-- ===================================================== -->
-    <!-- VISTA 3: CONSULTA DE ESTADO POR FOLIO (E02 + E08)     -->
+    <!-- VISTA 3: CONSULTA POR FOLIO (E02 + E08)               -->
     <!-- ===================================================== -->
     <section id="vista-consultar" class="vista" hidden aria-labelledby="titulo-consultar">
       <div class="seccion-header">
         <div>
-          <h1 id="titulo-consultar">Consultar estado de un reporte por folio</h1>
-          <p class="subtitulo">Conectado en tiempo real a <code>GET /api/v1/reportes/{folio}/estado</code> (Módulo E08).</p>
+          <span class="seccion-kicker">Módulos E02 + E08 · Trazabilidad</span>
+          <h1 id="titulo-consultar">Consulta de estado por folio</h1>
+          <p class="subtitulo">Verificación directa contra <code>GET /api/v1/reportes/{folio}/estado</code>.</p>
         </div>
       </div>
 
       <div class="card">
         <form id="form-consultar-folio" class="consulta-form">
-          <input type="text" id="inp-folio-consulta" placeholder="Ej. VS-88C21C99A9 o E08-DEMO-001" required maxlength="20">
-          <button type="submit" class="btn btn-primario">🔎 Consultar estado</button>
-          <button type="button" class="btn btn-outline" id="btn-demo-folio">Probar con E08-DEMO-001</button>
+          <input type="text" id="inp-folio-consulta" placeholder="Ejemplo: VS-88C21C99A9 o E08-DEMO-001" required maxlength="20">
+          <button type="submit" class="btn btn-primario">Consultar estado</button>
+          <button type="button" class="btn btn-outline" id="btn-demo-folio">Probar E08-DEMO-001</button>
         </form>
         <div id="consulta-error" class="alerta alerta-error" hidden></div>
         <div id="consulta-resultado" class="consulta-card" hidden>
@@ -318,22 +371,22 @@
     </section>
 
     <!-- ===================================================== -->
-    <!-- VISTA 4: APARTADO DEDICADO TABLERO ANALÍTICO (E04)    -->
+    <!-- VISTA 4: TABLERO ANALÍTICO (E04)                      -->
     <!-- ===================================================== -->
     <section id="vista-tablero" class="vista" hidden aria-labelledby="titulo-tablero">
       <div class="seccion-header">
         <div>
-          <h1 id="titulo-tablero">Tablero Analítico de Incidencia por Colonia (Módulo E04)</h1>
+          <span class="seccion-kicker">Módulo E04 · Analítica Territorial</span>
+          <h1 id="titulo-tablero">Tablero Analítico de Incidencia por Colonia</h1>
           <p class="subtitulo">
-            Indicadores interactivos desplegados directamente dentro del portal web: Top colonias,
-            tendencia mensual, distribución por tipo, matriz día × franja horaria y exportación CSV.
+            Indicadores interactivos sobre reportes ciudadanos validados y polígonos reales de San Luis Potosí (E05).
           </p>
         </div>
         <div class="tablero-controles">
-          <button type="button" class="btn btn-primario btn-sm" id="btn-tablero-vivo">Datos en vivo (E01)</button>
+          <button type="button" class="btn btn-primario btn-sm" id="btn-tablero-vivo">Datos en vivo</button>
           <button type="button" class="btn btn-outline btn-sm" id="btn-tablero-demo">Datos demo</button>
-          <button type="button" class="btn btn-outline btn-sm" id="btn-tablero-recargar">↻ Recargar</button>
-          <a class="btn btn-secundario btn-sm" href="tablero/tablero.html" target="_blank" rel="noopener noreferrer">Pantalla completa ↗</a>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-tablero-recargar">Recargar</button>
+          <a class="btn btn-outline btn-sm" href="tablero/tablero.html" target="_blank" rel="noopener noreferrer">Pantalla completa ↗</a>
         </div>
       </div>
 
@@ -346,7 +399,7 @@
         ></iframe>
       </div>
       <p class="nota-pie">
-        Polígonos territoriales de E05 (RMGIR 2020) · Reportes ciudadanos validados de E01/E08 · Privacidad: celdas con &lt; 3 reportes suprimidas y exclusión total de VFS.
+        Cartografía territorial E05 (RMGIR 2020) · Reportes ciudadanos validados E01/E08 · Privacidad: supresión de celdas con menos de 3 registros y exclusión de VFS.
       </p>
     </section>
 
@@ -356,20 +409,21 @@
     <section id="vista-oficiales" class="vista" hidden aria-labelledby="titulo-oficiales">
       <div class="seccion-header">
         <div>
-          <h1 id="titulo-oficiales">Datos Oficiales y Fuentes Externas (Módulo E05)</h1>
+          <span class="seccion-kicker">Módulo E05 · Fuentes Externas</span>
+          <h1 id="titulo-oficiales">Datos oficiales e inventario de fuentes</h1>
           <p class="subtitulo">
-            Información estadística oficial del SESNSP (municipio 24028 San Luis Potosí, 2015–2025) e inventario de fuentes.
+            Incidencia delictiva municipal oficial del SESNSP (clave 24028 San Luis Potosí, 2015–2025).
           </p>
         </div>
       </div>
 
       <div class="alerta alerta-info">
-        ℹ️ <strong>Separación de datos:</strong> Estas cifras provienen del Secretariado Ejecutivo del Sistema Nacional de Seguridad Pública (SESNSP) a nivel municipal y <strong>no se mezclan</strong> con reportes ciudadanos de VigíaSLP.
+        <strong>Separación de datos:</strong> Las cifras de esta vista provienen del Secretariado Ejecutivo del Sistema Nacional de Seguridad Pública (SESNSP) con agregación municipal y se mantienen separadas de los reportes ciudadanos.
       </div>
 
       <div class="oficiales-grid">
         <article class="card">
-          <h2>Incidencia oficial anual (2015–2025)</h2>
+          <h2 style="margin:0 0 12px;font-size:15px;">Incidencia oficial anual (2015–2025)</h2>
           <div class="tabla-wrap">
             <table class="tabla-datos">
               <thead><tr><th>Año</th><th>Registros mensuales</th><th>Incidencia acumulada</th></tr></thead>
@@ -378,7 +432,7 @@
           </div>
         </article>
         <article class="card">
-          <h2>Principales categorías oficiales (SESNSP)</h2>
+          <h2 style="margin:0 0 12px;font-size:15px;">Principales categorías oficiales (SESNSP)</h2>
           <div class="tabla-wrap">
             <table class="tabla-datos">
               <thead><tr><th>Tipo de delito oficial</th><th>Incidencia 2015–2025</th></tr></thead>
@@ -389,25 +443,218 @@
       </div>
 
       <article class="card mt-16">
-        <h2>Inventario de fuentes integradas (<code>GET /api/v1/fuentes</code>)</h2>
+        <h2 style="margin:0 0 12px;font-size:15px;">Inventario de fuentes registradas (<code>GET /api/v1/fuentes</code>)</h2>
         <div id="lista-fuentes-e05" class="fuentes-grid">Cargando inventario…</div>
       </article>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- VISTA 6: CONSOLA DE MODERACIÓN (E08)                  -->
+    <!-- ===================================================== -->
+    <section id="vista-moderacion" class="vista" hidden aria-labelledby="titulo-moderacion">
+      <div class="seccion-header">
+        <div>
+          <span class="seccion-kicker">Módulo E08 · Seguridad JWT (E09)</span>
+          <h1 id="titulo-moderacion">Consola de moderación y mantenimiento</h1>
+          <p class="subtitulo">
+            Selecciona cualquier reporte de la cola para desplegar su expediente completo, posibles duplicados y dictamen en el inspector lateral.
+          </p>
+        </div>
+        <a class="btn btn-outline btn-sm" href="docs/" target="_blank" rel="noopener noreferrer">OpenAPI / Swagger ↗</a>
+      </div>
+
+      <div class="card mod-auth-card">
+        <div id="mod-login-wrap" style="width:100%;">
+          <form id="mod-form-login" class="mod-login-form">
+            <label class="campo">
+              Usuario (moderador / administrador)
+              <input type="text" id="mod-usuario" placeholder="moderador1" required maxlength="50" autocomplete="username">
+            </label>
+            <label class="campo">
+              Contraseña
+              <input type="password" id="mod-clave" placeholder="••••••••••••" required maxlength="200" autocomplete="current-password">
+            </label>
+            <button type="submit" class="btn btn-primario">Iniciar sesión</button>
+          </form>
+          <p class="ayuda-texto" style="margin:8px 0 0;">El token JWT se conserva únicamente en memoria; todas las resoluciones quedan registradas bajo tu usuario en la bitácora.</p>
+        </div>
+
+        <div id="mod-sesion-wrap" class="mod-sesion-bar" hidden>
+          <div class="mod-sesion-info">
+            <span class="badge-estado validado"><span class="dot-estado ok"></span> Sesión activa</span>
+            <strong class="mono" id="mod-sesion-etiqueta">—</strong>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="mod-btn-refrescar">Actualizar todo</button>
+            <button type="button" class="btn btn-peligro btn-sm" id="mod-btn-salir">Cerrar sesión</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mod-mensaje" class="alerta" hidden role="status" aria-live="polite"></div>
+
+      <div id="mod-privado" hidden>
+        <div class="mod-workspace">
+          <!-- Cola filtrable -->
+          <div class="card">
+            <h2 style="margin:0 0 14px;font-size:15px;">Cola de reportes ciudadanos</h2>
+            <div class="mod-filtros">
+              <label class="campo">
+                Estado
+                <select id="mod-filtro-estado">
+                  <option value="">Todos</option>
+                  <option value="pendiente">Recibido (pendiente)</option>
+                  <option value="en_revision">En revisión</option>
+                  <option value="validado">Validado</option>
+                  <option value="rechazado">Rechazado</option>
+                  <option value="duplicado">Duplicado</option>
+                </select>
+              </label>
+              <label class="campo">
+                Tipo de delito
+                <select id="mod-filtro-tipo">
+                  <option value="">Todos</option>
+                </select>
+              </label>
+              <button type="button" class="btn btn-primario btn-sm" id="mod-btn-filtrar">Aplicar filtros</button>
+            </div>
+
+            <div class="tabla-wrap">
+              <table class="tabla-datos">
+                <thead>
+                  <tr>
+                    <th>Folio</th>
+                    <th>Tipo</th>
+                    <th>Canal</th>
+                    <th>Fecha hecho</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="mod-cola"></tbody>
+              </table>
+            </div>
+
+            <div class="mod-paginacion">
+              <span class="mono" id="mod-pag-info">Página 1 de 1</span>
+              <div class="mod-paginacion-btns">
+                <button type="button" class="btn btn-outline btn-sm" id="mod-btn-ant">Anterior</button>
+                <button type="button" class="btn btn-outline btn-sm" id="mod-btn-sig">Siguiente</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inspector lateral fijo -->
+          <aside class="card mod-inspector" id="mod-inspector" aria-label="Inspector de reporte">
+            <div id="mod-inspector-vacio" class="mod-inspector-vacio">
+              <div class="icono-grande" aria-hidden="true">
+                <svg class="ico ico-xl" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </div>
+              <h3 style="margin:0 0 6px;color:#f4f4f5;font-size:15px;">Inspector de expedientes</h3>
+              <p style="margin:0;font-size:13px;">Selecciona <strong>Abrir</strong> o haz clic sobre cualquier fila de la cola para desplegar aquí el detalle completo, posibles duplicados y el panel de resolución.</p>
+            </div>
+
+            <div id="mod-detalle-contenido" hidden>
+              <div class="mod-detalle-header">
+                <div>
+                  <small class="mono" style="color:#71717a;font-size:10px;text-transform:uppercase;letter-spacing:0.1em;">Expediente seleccionado</small>
+                  <h2 class="mod-detalle-folio" id="mod-det-folio">—</h2>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span id="mod-det-badge"></span>
+                  <button type="button" class="btn btn-outline btn-sm" id="mod-btn-cerrar-detalle" aria-label="Cerrar inspector">
+                    <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="mod-meta-grid">
+                <div class="mod-meta-item"><small>Tipo de delito</small><strong id="mod-det-tipo">—</strong></div>
+                <div class="mod-meta-item"><small>Canal origen</small><strong id="mod-det-canal">—</strong></div>
+                <div class="mod-meta-item"><small>Fecha del hecho</small><strong class="mono" id="mod-det-fecha">—</strong></div>
+                <div class="mod-meta-item"><small>Registrado en</small><strong class="mono" id="mod-det-creado">—</strong></div>
+                <div class="mod-meta-item"><small>Coordenadas exactas</small><strong class="mono" id="mod-det-coords">—</strong></div>
+                <div class="mod-meta-item"><small>Colonia / AGEB (E05)</small><strong id="mod-det-geo">—</strong></div>
+              </div>
+
+              <div class="mod-desc-box">
+                <small>Descripción ciudadana (uso restringido)</small>
+                <p id="mod-det-desc">—</p>
+              </div>
+
+              <h3 class="mod-subtitulo">Posibles duplicados (&lt; 100 m y &lt; 2 h)</h3>
+              <ul class="mod-dups-lista" id="mod-duplicados"></ul>
+
+              <div id="mod-estado-final-aviso" class="alerta alerta-info" hidden></div>
+
+              <form id="mod-form-decision" hidden>
+                <h3 class="mod-subtitulo">Resolución de moderación (RF-08.3)</h3>
+                <label class="campo">
+                  Dictamen
+                  <select id="mod-destino">
+                    <option value="validado">Validado — Publicar en mapa y Tablero E04</option>
+                    <option value="rechazado">Rechazado — Ocultar por spam, falsedad o PII</option>
+                    <option value="duplicado">Duplicado — Asociar a incidente existente</option>
+                  </select>
+                </label>
+
+                <div class="mod-motivo-chips">
+                  <button type="button" class="chip-motivo" data-motivo="Coherente en tipo, fecha y ubicación; sin datos personales.">Coherente</button>
+                  <button type="button" class="chip-motivo" data-motivo="Duplicado de reporte previo cercano en espacio y tiempo.">Duplicado cercano</button>
+                  <button type="button" class="chip-motivo" data-motivo="Rechazado por contenido inconsistente, spam o datos personales.">Spam / inconsistente</button>
+                </div>
+
+                <label class="campo">
+                  Motivo obligatorio (máximo 1000 caracteres)
+                  <textarea id="mod-motivo" rows="3" required maxlength="1000" placeholder="Fundamento para la bitácora de auditoría…"></textarea>
+                </label>
+
+                <button type="submit" class="btn btn-exito" style="width:100%;">Registrar decisión y auditar</button>
+              </form>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Bitácora de auditoría -->
+        <div class="card mt-16">
+          <div class="seccion-header" style="margin-bottom:12px;padding-bottom:12px;">
+            <h2 style="margin:0;font-size:15px;">Bitácora de auditoría (RF-08.7)</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input type="text" id="mod-aud-folio" placeholder="Filtrar por folio…" style="padding:6px 10px;font-size:12.5px;width:190px;">
+              <button type="button" class="btn btn-outline btn-sm" id="mod-btn-auditoria">Actualizar bitácora</button>
+            </div>
+          </div>
+          <div class="tabla-wrap">
+            <table class="tabla-datos">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Folio</th>
+                  <th>Moderador</th>
+                  <th>Anterior</th>
+                  <th>Nuevo</th>
+                  <th>Motivo</th>
+                </tr>
+              </thead>
+              <tbody id="mod-auditoria"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer class="footer-principal">
     <p>
-      <strong>VigíaSLP</strong> · Plataforma ciudadana integrada (E01 · E02 · E04 · E05 · E06 · E07 · E08 · E09 · E10) ·
-      <a href="docs/" target="_blank" rel="noopener noreferrer">Documentación OpenAPI</a> ·
-      <a href="moderacion/">Panel de Moderación</a> ·
-      <a href="https://t.me/Vigia_Reporter_bot" target="_blank" rel="noopener noreferrer">Bot Telegram @Vigia_Reporter_bot</a>
+      <strong>VIGÍASLP</strong> · Sistema integrado (E01 · E02 · E04 · E05 · E06 · E07 · E08 · E09 · E10) ·
+      <a href="docs/" target="_blank" rel="noopener noreferrer">OpenAPI</a> ·
+      <a href="#moderacion" data-vista="moderacion">Moderación</a> ·
+      <a href="https://t.me/Vigia_Reporter_bot" target="_blank" rel="noopener noreferrer">Telegram @Vigia_Reporter_bot</a>
     </p>
     <p class="footer-aviso">Los reportes ciudadanos son colaborativos y no constituyen cifras oficiales. Ante una emergencia llama al 911 o al 089.</p>
   </footer>
 
-  <!-- ===================================================== -->
-  <!-- BOTÓN FLOTANTE Y CHATBOT INTEGRADO (TELEGRAM E06+E07) -->
-  <!-- ===================================================== -->
+  <!-- Botón flotante y Chatbot Integrado (E06 + E07) -->
   <button
     type="button"
     id="chatbot-fab"
@@ -415,27 +662,31 @@
     aria-haspopup="dialog"
     aria-expanded="false"
     aria-controls="chatbot-panel"
-    title="Abrir Chatbot VigíaSLP conectado al Bot de Telegram E06 + E07"
+    title="Abrir asistente conectado al Bot de Telegram E06 + E07"
   >
-    <span class="fab-icono" aria-hidden="true">✈️</span>
-    <span class="fab-texto">Chatbot E06+E07</span>
+    <svg class="ico" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+    <span>Asistente E06 · E07</span>
   </button>
 
-  <aside id="chatbot-panel" class="chatbot-panel" role="dialog" aria-label="Chatbot VigíaSLP conectado al Bot de Telegram E06 y E07" hidden>
+  <aside id="chatbot-panel" class="chatbot-panel" role="dialog" aria-label="Asistente VigíaSLP conectado a Telegram" hidden>
     <div class="chatbot-header">
       <div class="chatbot-identidad">
-        <span class="chatbot-avatar" aria-hidden="true">🤖</span>
+        <span class="chatbot-avatar" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </span>
         <div>
           <strong>Asistente VigíaSLP (E06 + E07)</strong>
           <small>Conectado a <a href="https://t.me/Vigia_Reporter_bot" target="_blank" rel="noopener noreferrer">@Vigia_Reporter_bot</a></small>
         </div>
       </div>
-      <button type="button" id="chatbot-cerrar" class="chatbot-cerrar" aria-label="Cerrar chatbot">✕</button>
+      <button type="button" id="chatbot-cerrar" class="chatbot-cerrar" aria-label="Cerrar asistente">
+        <svg class="ico" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
 
     <div class="chatbot-telegram-bar">
-      <span>¿Prefieres alertas en tiempo real en tu celular?</span>
-      <a class="btn-tg-mini" href="https://t.me/Vigia_Reporter_bot" target="_blank" rel="noopener noreferrer">✈️ Abrir Telegram</a>
+      <span>Alertas por zona en tiempo real vía Telegram</span>
+      <a class="btn-tg-mini" href="https://t.me/Vigia_Reporter_bot" target="_blank" rel="noopener noreferrer">Abrir Telegram ↗</a>
     </div>
 
     <div id="chatbot-mensajes" class="chatbot-mensajes" aria-live="polite"></div>
@@ -453,10 +704,12 @@
       <input
         type="text"
         id="chatbot-input"
-        placeholder="Escribe un comando (/delitos, /mireporte...) o describe un incidente"
+        placeholder="Escribe un comando o describe el incidente…"
         autocomplete="off"
       >
-      <button type="submit" aria-label="Enviar mensaje">➤</button>
+      <button type="submit" aria-label="Enviar">
+        <svg class="ico" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
     </form>
   </aside>
 

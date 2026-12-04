@@ -25,10 +25,39 @@
 
   function dibujar(id, tipo, etiquetas, valores, opciones = {}) {
     if (graficas[id]) graficas[id].destroy();
+    const escalasBase = {
+      x: { ticks: { color: "#a1a1aa", font: { size: 11 } }, grid: { color: "rgba(255, 255, 255, 0.06)" } },
+      y: { ticks: { color: "#a1a1aa", font: { size: 11 } }, grid: { color: "rgba(255, 255, 255, 0.06)" } },
+    };
+    const escalas = opciones.scales
+      ? {
+          x: { ...escalasBase.x, ...(opciones.scales.x || {}), ticks: { ...escalasBase.x.ticks, ...(opciones.scales.x?.ticks || {}) } },
+          y: { ...escalasBase.y, ...(opciones.scales.y || {}), ticks: { ...escalasBase.y.ticks, ...(opciones.scales.y?.ticks || {}) } },
+        }
+      : escalasBase;
     graficas[id] = new Chart($(id), {
       type: tipo,
-      data: { labels: etiquetas, datasets: [{ label: "Reportes", data: valores, backgroundColor: "#1f3a5f", borderColor: "#1f3a5f" }] },
-      options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, ...opciones },
+      data: {
+        labels: etiquetas,
+        datasets: [{
+          label: "Reportes",
+          data: valores,
+          backgroundColor: tipo === "line" ? "rgba(226, 232, 240, 0.1)" : "rgba(226, 232, 240, 0.82)",
+          borderColor: tipo === "line" ? "#e11d48" : "#f8fafc",
+          pointBackgroundColor: "#f8fafc",
+          pointBorderColor: "#e11d48",
+          borderWidth: tipo === "line" ? 2 : 0,
+          borderRadius: tipo === "bar" ? 3 : 0,
+          fill: tipo === "line",
+          tension: 0.28,
+        }],
+      },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        ...opciones,
+        scales: escalas,
+      },
     });
   }
 
@@ -66,8 +95,8 @@
     };
   }
 
-  // Distribución día × franja: barras agrupadas por día; una franja con menos de 3 reportes no dibuja barra.
-  const COLORES_FRANJA = ["#1f3a5f", "#4a78a8", "#e0a03c", "#a8421f"];
+  // Distribución día × franja: paleta fría monocroma + acento carmesí para noche
+  const COLORES_FRANJA = ["#3f3f46", "#71717a", "#cbd5e1", "#e11d48"];
 
   function dibujarMatriz({ dias, franjas, matriz }) {
     if (graficas.gMatriz) graficas.gMatriz.destroy();
@@ -79,9 +108,17 @@
           label: franja,
           data: matriz.map((fila) => fila[j]),
           backgroundColor: COLORES_FRANJA[j],
+          borderRadius: 2,
         })),
       },
-      options: { maintainAspectRatio: false, plugins: { legend: { display: true, position: "bottom" } } },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: true, position: "bottom", labels: { color: "#a1a1aa", boxWidth: 12 } } },
+        scales: {
+          x: { ticks: { color: "#a1a1aa", font: { size: 11 } }, grid: { color: "rgba(255, 255, 255, 0.06)" } },
+          y: { ticks: { color: "#a1a1aa", font: { size: 11 } }, grid: { color: "rgba(255, 255, 255, 0.06)" } },
+        },
+      },
     });
   }
 

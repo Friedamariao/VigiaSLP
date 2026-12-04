@@ -1,12 +1,11 @@
 /**
  * Chatbot Web Integrado conectado al Bot Unificado de Telegram VigíaSLP (E06 + E07)
- * y a la API central (E01 + E08 + E05).
+ * y a la API central (E01 + E08 + E05). Tono institucional sobrio sin emojis.
  */
 
 export const TELEGRAM_BOT_USERNAME = 'Vigia_Reporter_bot';
 export const TELEGRAM_BOT_URL = `https://t.me/${TELEGRAM_BOT_USERNAME}`;
 
-// Clasificador léxico sincronizado con el catálogo oficial de 12 delitos de E06
 const REGLAS_CLASIFICADOR = {
   RTR: { nombre: 'Robo a transeúnte', publicable: true, kw: { transeunte: 4, asalto: 3, asaltaron: 4, peaton: 3, caminando: 2, cartera: 3, celular: 3, mochila: 2, arrebataron: 3, navaja: 3, pistola: 2, bolso: 2 } },
   RCH: { nombre: 'Robo a casa habitación', publicable: true, kw: { casa: 3, domicilio: 4, habitacion: 4, 'forzaron chapa': 4, chapa: 3, 'entraron a robar': 5, patio: 3, ventana: 2, cochera: 3, vivienda: 3 } },
@@ -104,12 +103,12 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
     if (!iniciado) {
       iniciado = true;
       agregarMensaje(
-        '👋 ¡Hola! Soy el Asistente Web conectado al Bot Unificado de Telegram VigíaSLP (Módulos E06 + E07).\n\n' +
-        'Puedes usar los comandos rápidos de abajo (/reportar, /mireporte, /delitos, /novedades, /alertas, /ayuda), escribir lo ocurrido para clasificarlo o continuar directamente en Telegram.',
+        'Asistente VigíaSLP (Módulos E06 + E07) conectado a @Vigia_Reporter_bot.\n\n' +
+        'Utiliza los comandos rápidos inferiores (/reportar, /mireporte, /delitos, /novedades, /alertas, /ayuda) o describe un incidente para clasificarlo.',
         'bot',
         [
-          { texto: '✈️ Abrir @Vigia_Reporter_bot', href: TELEGRAM_BOT_URL },
-          { texto: '📊 Ir al Tablero E04', onClick: () => { alIrATablero(); cerrar(); } },
+          { texto: 'Abrir en Telegram ↗', href: TELEGRAM_BOT_URL },
+          { texto: 'Ir al Tablero E04', onClick: () => { alIrATablero(); cerrar(); } },
         ]
       );
     }
@@ -136,15 +135,15 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
 
     if (cmd === '/start' || cmd === '/ayuda') {
       agregarMensaje(
-        '🆘 Líneas oficiales SLP: 911 (Emergencias) · 089 (Denuncia Anónima) · 800 911 2000.\n\n' +
-        '📌 Comandos disponibles (E06 + E07):\n' +
-        '• /reportar — Clasificar o iniciar un reporte ciudadano\n' +
-        '• /mireporte <folio> — Consultar estado en tiempo real (E08)\n' +
-        '• /delitos — Ver catálogo oficial de 12 delitos (E01)\n' +
-        '• /novedades — Reportes validados recientes en SLP Centro (E07)\n' +
-        '• /alertas — Activar alertas por zona en Telegram (250/500/1000 m)',
+        'Líneas oficiales SLP: 911 (Emergencias) · 089 (Denuncia Anónima) · 800 911 2000.\n\n' +
+        'Comandos disponibles (E06 + E07):\n' +
+        '- /reportar — Clasificar o iniciar un reporte ciudadano\n' +
+        '- /mireporte <folio> — Consultar estado de moderación (E08)\n' +
+        '- /delitos — Catálogo oficial de 12 delitos (E01)\n' +
+        '- /novedades — Reportes validados recientes en SLP Centro (E07)\n' +
+        '- /alertas — Configurar alertas por zona en Telegram (250/500/1000 m)',
         'bot',
-        [{ texto: '✈️ Abrir bot en Telegram', href: `${TELEGRAM_BOT_URL}?start=ayuda` }]
+        [{ texto: 'Abrir bot en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=ayuda` }]
       );
       return;
     }
@@ -155,13 +154,13 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
         const lista = delitos
           .map((d) =>
             d.clave === 'VFS'
-              ? `• ${d.clave} — ${d.nombre} (Confidencial · 911/089)`
-              : `• ${d.clave} — ${d.nombre}`
+              ? `- ${d.clave} — ${d.nombre} (Confidencial · 911/089)`
+              : `- ${d.clave} — ${d.nombre}`
           )
           .join('\n');
-        agregarMensaje(`📋 Catálogo oficial activo (API Central E01):\n\n${lista}`, 'bot');
+        agregarMensaje(`Catálogo oficial activo (API Central E01):\n\n${lista}`, 'bot');
       } catch (e) {
-        agregarMensaje(`❌ No se pudo consultar el catálogo en la API (${e.message}).`, 'bot');
+        agregarMensaje(`Error al consultar el catálogo en la API: ${e.message}`, 'bot');
       }
       return;
     }
@@ -169,18 +168,18 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
     if (cmd === '/mireporte') {
       const folio = (partes[1] || '').trim().toUpperCase();
       if (!folio) {
-        agregarMensaje('🔎 Indica un folio. Ejemplo: /mireporte E08-DEMO-001 o /mireporte VS-88C21C99A9');
+        agregarMensaje('Indica un folio válido. Ejemplo: /mireporte E08-DEMO-001 o /mireporte VS-88C21C99A9');
         return;
       }
       try {
         const est = await api.consultarFolio(folio);
         agregarMensaje(
-          `📋 Estado del reporte ${est.folio}:\n• Estado actual: ${est.estado_etiqueta || est.estado} (${est.estado})\n• Fuente: API Central E01 / Moderación E08`,
+          `Estado del reporte ${est.folio}:\n- Estatus: ${est.estado_etiqueta || est.estado} (${est.estado})\n- Fuente: API Central E01 / Moderación E08`,
           'bot',
-          [{ texto: '🔎 Ver detalle en portal', onClick: () => { alIrAConsultar(est.folio); cerrar(); } }]
+          [{ texto: 'Ver detalle en portal', onClick: () => { alIrAConsultar(est.folio); cerrar(); } }]
         );
       } catch (e) {
-        agregarMensaje(`❌ No se encontró el folio ${folio} (${e.message}).`, 'bot');
+        agregarMensaje(`No se encontró el folio ${folio}: ${e.message}`, 'bot');
       }
       return;
     }
@@ -194,32 +193,32 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
           ? items
               .map((r) => {
                 const nom = REGLAS_CLASIFICADOR[r.tipo]?.nombre || r.tipo;
-                return `• ${nom} (${r.tipo}) · ${String(r.fecha_hecho || '').slice(0, 10)} · ${r.folio}`;
+                return `- ${nom} (${r.tipo}) · ${String(r.fecha_hecho || '').slice(0, 10)} · ${r.folio}`;
               })
               .join('\n')
-          : '• Sin reportes validados recientes en este radio.';
+          : '- Sin reportes validados recientes en este radio.';
         agregarMensaje(
-          `📢 Novedades recientes (Centro SLP · radio 2000 m):\nTotal validados: ${total}\n\n${detalle}\n\n⚠️ Reportes ciudadanos colaborativos; no son cifras oficiales.`,
+          `Novedades recientes (Centro SLP · radio 2000 m):\nTotal validados: ${total}\n\n${detalle}\n\nNota: Reportes ciudadanos colaborativos; no constituyen cifras oficiales.`,
           'bot',
           [
-            { texto: '✈️ Configurar mi zona en Telegram', href: `${TELEGRAM_BOT_URL}?start=alertas` },
-            { texto: '📊 Ver Tablero E04', onClick: () => { alIrATablero(); cerrar(); } },
+            { texto: 'Configurar zona en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=alertas` },
+            { texto: 'Ir al Tablero E04', onClick: () => { alIrATablero(); cerrar(); } },
           ]
         );
       } catch (e) {
-        agregarMensaje(`❌ Error al consultar novedades (${e.message}).`, 'bot');
+        agregarMensaje(`Error al consultar novedades: ${e.message}`, 'bot');
       }
       return;
     }
 
     if (cmd === '/alertas') {
       agregarMensaje(
-        '🔔 Alertas por Zona (Módulo E07):\n\n' +
-        'Para recibir notificaciones push en tu teléfono cuando se registren incidentes en un radio de 250 m, 500 m o 1000 m de tu ubicación o colonia, activa tu suscripción directamente en nuestro Bot Unificado de Telegram:',
+        'Alertas por Zona (Módulo E07):\n\n' +
+        'Para recibir notificaciones automáticas en Telegram cuando ocurran incidentes dentro de 250 m, 500 m o 1000 m de tu ubicación o colonia, activa tu suscripción directamente en el Bot Unificado:',
         'bot',
         [
-          { texto: '✈️ Activar /alertas en Telegram', href: `${TELEGRAM_BOT_URL}?start=alertas` },
-          { texto: '📢 Consultar /novedades aquí', onClick: () => procesarEntrada('/novedades') },
+          { texto: 'Activar /alertas en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=alertas` },
+          { texto: 'Consultar /novedades aquí', onClick: () => procesarEntrada('/novedades') },
         ]
       );
       return;
@@ -227,40 +226,38 @@ export function iniciarChatbot({ api, alIrAReportar, alIrATablero, alIrAConsulta
 
     if (cmd === '/reportar') {
       agregarMensaje(
-        '📝 Reporte Ciudadano (Módulo E06 / E02):\n\n' +
-        'Cuéntame brevemente qué ocurrió para clasificar el incidente automáticamente, llena el asistente aquí en el portal web o envíalo de forma anónima por Telegram:',
+        'Reporte Ciudadano (Módulos E06 / E02):\n\n' +
+        'Describe brevemente el incidente para clasificarlo automáticamente, completa el asistente web o envía tu reporte anónimo desde Telegram:',
         'bot',
         [
-          { texto: '📝 Llenar reporte en el portal', onClick: () => { alIrAReportar(); cerrar(); } },
-          { texto: '✈️ Reportar por Telegram', href: `${TELEGRAM_BOT_URL}?start=reportar` },
+          { texto: 'Abrir asistente web', onClick: () => { alIrAReportar(); cerrar(); } },
+          { texto: 'Reportar en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=reportar` },
         ]
       );
       return;
     }
 
-    // Texto libre: clasificación léxica oficial E06 (12 categorías + protocolo VFS)
     const clas = clasificarTexto(texto);
     if (clas.clave === 'VFS') {
       agregarMensaje(
-        '🛡️ Protocolo Confidencial (VFS — Violencia familiar o sexual):\n\n' +
-        'Este caso NO se publica en el mapa para proteger tu seguridad.\n' +
-        '• 911 — Emergencias (24/7)\n' +
-        '• 089 — Denuncia Anónima\n' +
-        '• 800 911 2000 — Línea Nacional contra la Violencia\n' +
-        '• 444 814 1400 — IMES San Luis Potosí',
+        'Protocolo Confidencial — Violencia familiar o sexual (VFS):\n\n' +
+        'Este caso no se publica en el mapa para proteger tu seguridad.\n' +
+        '- 911 — Emergencias (24/7)\n' +
+        '- 089 — Denuncia Anónima\n' +
+        '- 800 911 2000 — Línea Nacional contra la Violencia\n' +
+        '- 444 814 1400 — IMES San Luis Potosí',
         'bot',
-        [{ texto: '✈️ Canalización en Telegram', href: `${TELEGRAM_BOT_URL}?start=reportar` }]
+        [{ texto: 'Canalización en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=reportar` }]
       );
       return;
     }
 
     agregarMensaje(
-      `🤖 Clasificación sugerida (Motor E06): ${clas.nombre} (${clas.clave}).\n\n` +
-      '¿Cómo prefieres continuar con tu reporte?',
+      `Clasificación sugerida (Motor E06): ${clas.nombre} (${clas.clave}).\n\nSelecciona cómo deseas continuar:`,
       'bot',
       [
-        { texto: `📝 Reportar ${clas.clave} aquí`, onClick: () => { alIrAReportar(clas.clave, texto); cerrar(); } },
-        { texto: '✈️ Continuar en Telegram', href: `${TELEGRAM_BOT_URL}?start=reportar` },
+        { texto: `Registrar ${clas.clave} en portal`, onClick: () => { alIrAReportar(clas.clave, texto); cerrar(); } },
+        { texto: 'Continuar en Telegram ↗', href: `${TELEGRAM_BOT_URL}?start=reportar` },
       ]
     );
   }

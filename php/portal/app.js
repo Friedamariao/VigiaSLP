@@ -12,6 +12,7 @@ import {
   validarUbicacion,
 } from './src/validation.js';
 import { iniciarChatbot } from './chatbot.js';
+import { iniciarConsolaModeracion } from './moderacion.js';
 
 const api = crearApiReal('api/v1');
 
@@ -42,7 +43,7 @@ function fechaLocalInput(d = new Date()) {
 
 /* ---------- Navegación entre apartados del sitio ---------- */
 function mostrarVista(nombre) {
-  const vistas = ['inicio', 'reportar', 'consultar', 'tablero', 'oficiales'];
+  const vistas = ['inicio', 'reportar', 'consultar', 'tablero', 'oficiales', 'moderacion'];
   const objetivo = vistas.includes(nombre) ? nombre : 'inicio';
 
   for (const v of vistas) {
@@ -66,13 +67,15 @@ function mostrarVista(nombre) {
 
 /* ---------- Carga inicial de estado e indicadores ---------- */
 async function cargarResumenInicial() {
-  const badge = $('estado-api-badge');
+  const dot = $('estado-api-dot');
+  const txt = $('estado-api-texto');
   try {
     await api.health();
-    badge.textContent = '🟢 API Central E01 + E09 + E08 + E05 en línea';
-    badge.classList.add('ok');
+    if (dot) dot.classList.add('ok');
+    if (txt) txt.textContent = 'API Central E01 · E09 · E08 · E05 operativa';
   } catch {
-    badge.textContent = '⚠️ API Central sin conexión (verifica XAMPP)';
+    if (dot) dot.classList.remove('ok');
+    if (txt) txt.textContent = 'API Central sin conexión (verifica XAMPP)';
   }
 
   try {
@@ -175,7 +178,7 @@ async function verificarGeocodificacionInversa() {
 
   const val = validarUbicacion(lat, lon);
   if (!val.valido) {
-    txt.textContent = `❌ ${val.error}`;
+    txt.textContent = `Error: ${val.error}`;
     estadoWizard.colonia_geo = 'Fuera de cobertura';
     estadoWizard.ageb_geo = '';
     return;
@@ -450,8 +453,8 @@ function enlazarEventos() {
     const f = $('folio-resultado').textContent;
     try {
       await navigator.clipboard.writeText(f);
-      $('btn-copiar-folio').textContent = '✅ Copiado';
-      setTimeout(() => { $('btn-copiar-folio').textContent = '📋 Copiar folio'; }, 1800);
+      $('btn-copiar-folio').textContent = 'Copiado';
+      setTimeout(() => { $('btn-copiar-folio').textContent = 'Copiar folio'; }, 1800);
     } catch { /* sin portapapeles */ }
   });
 
@@ -500,6 +503,15 @@ iniciarChatbot({
       $('inp-folio-consulta').value = folio;
       ejecutarConsultaFolio(folio);
     }
+  },
+});
+
+iniciarConsolaModeracion({
+  apiBase: 'api/v1',
+  alCambiarDatos: () => {
+    cargarResumenInicial();
+    const iframe = $('iframe-tablero-e04');
+    if (iframe && iframe.contentWindow) iframe.contentWindow.location.reload();
   },
 });
 
